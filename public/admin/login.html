@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Officer Login — Sadak Suchna</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/public/css/home.css" rel="stylesheet">
+  <link href="/public/styles.css" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+  <script>
+    if (localStorage.getItem('ss_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  </script>
+</head>
+<body class="ss-portal ss-portal-login-bg position-relative">
+  <a href="/" class="ss-portal-back-link">
+    <i class="bi bi-arrow-left"></i> Home
+  </a>
+
+  <div class="ss-portal-login-card ss-fade-in-up" style="max-width:420px;">
+    <div class="text-center mb-4">
+      <div class="ss-officer-login-icon">
+        <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+      </div>
+      <h3 class="mb-1 fw-bold" style="font-family:var(--ss-display),system-ui;">Officer login</h3>
+      <p class="text-muted mb-0">Department dashboard access</p>
+    </div>
+
+    <form id="loginForm">
+      <div class="mb-3">
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-envelope-fill" aria-hidden="true"></i></span>
+          <input id="email" type="email" class="form-control" placeholder="Email address" required>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-lock-fill" aria-hidden="true"></i></span>
+          <input id="password" type="password" class="form-control" placeholder="Password" required>
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Officer role</label>
+        <select id="roleHint" class="form-select">
+          <option value="admin">Admin</option>
+          <option value="pwd">PWD</option>
+          <option value="municipal">Municipal Corporation</option>
+          <option value="contractor">Contractor</option>
+          <option value="revenue">Revenue Office</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary w-100 py-2" type="submit">
+        <i class="bi bi-box-arrow-in-right"></i> Sign in
+      </button>
+      <button type="button" class="btn btn-outline-danger w-100 mt-2" id="googleOfficerBtn">
+        <i class="bi bi-google"></i> Continue with Google
+      </button>
+    </form>
+
+    <div id="msg" class="mt-3"></div>
+  </div>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  const msg = document.getElementById('msg');
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  const roleHint = document.getElementById('roleHint').value;
+
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<i class="bi bi-arrow-clockwise ss-spin"></i> Signing in...';
+
+  msg.innerHTML = `
+    <div class="alert alert-info">
+      <i class="bi bi-shield-check"></i> Authenticating...
+    </div>
+  `;
+
+  try {
+    const res = await fetch('/api/auth/login/unlimited', {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json' },
+      body: JSON.stringify({ email, password, roleHint })
+    });
+    const j = await res.json();
+
+    if (!res.ok) throw new Error(j.message || 'Login failed');
+
+    msg.innerHTML = `
+      <div class="alert alert-success">
+        <i class="bi bi-check-circle-fill"></i> Login successful! Redirecting...
+      </div>
+    `;
+
+    localStorage.setItem('pt_token', j.token);
+    localStorage.setItem('pt_role', (j.admin && j.admin.role) || roleHint || 'admin');
+    setTimeout(() => {
+      window.location = '/admin/dashboard';
+    }, 1000);
+
+  } catch (err) {
+    msg.innerHTML = `
+      <div class="alert alert-danger">
+        <i class="bi bi-exclamation-triangle-fill"></i> ${err.message}
+      </div>
+    `;
+
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> Sign in';
+  }
+});
+
+function handleGoogleOfficerLogin(response) {
+  const roleHint = document.getElementById('roleHint').value;
+  fetch('/api/auth/google', {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json' },
+    body: JSON.stringify({ idToken: response.credential, roleHint })
+  })
+    .then(res => res.json().then((data) => ({ ok: res.ok, data })))
+    .then(({ ok, data }) => {
+      if (!ok) throw new Error(data.message || 'Google login failed');
+      localStorage.setItem('pt_token', data.token);
+      localStorage.setItem('pt_role', (data.admin && data.admin.role) || document.getElementById('roleHint').value || 'admin');
+      window.location = '/admin/dashboard';
+    })
+    .catch(err => {
+      document.getElementById('msg').innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+    });
+}
+
+document.getElementById('googleOfficerBtn').addEventListener('click', () => {
+  google.accounts.id.initialize({
+    client_id: '364744632166-1dns6ea61ih5t1nfppqrefi543q913s0.apps.googleusercontent.com',
+    callback: handleGoogleOfficerLogin
+  });
+  google.accounts.id.prompt();
+});
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</body>
+</html>

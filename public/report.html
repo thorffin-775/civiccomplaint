@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Report a complaint — Sadak Suchna</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/public/css/home.css" rel="stylesheet">
+  <link href="/public/styles.css" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕳️</text></svg>">
+  <script>
+    if (localStorage.getItem('ss_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  </script>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    .form-card {
+      background: white;
+      border-radius: 15px;
+      padding: 2rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      border: none;
+    }
+    .form-control, .btn {
+      border-radius: 10px;
+      border: 2px solid #e9ecef;
+      transition: all 0.3s ease;
+    }
+    .form-control:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+    .btn-primary { padding: 12px 30px; transition: transform 0.2s ease; }
+    .btn-primary:hover { transform: translateY(-2px); }
+    .location-btn {
+      background: linear-gradient(45deg, #28a745, #20c997);
+      border: none;
+      color: white;
+    }
+    .location-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgba(40, 167, 69, 0.3);
+    }
+    .title { text-align: center; margin-bottom: 1rem; }
+    .subtitle { text-align: center; margin-bottom: 2rem; }
+    .form-label {
+      font-weight: 600;
+      color: #495057;
+      margin-bottom: 0.5rem;
+    }
+    .required::after {
+      content: ' *';
+      color: #dc3545;
+    }
+    .file-upload {
+      position: relative;
+      overflow: hidden;
+      display: inline-block;
+      width: 100%;
+    }
+    .file-upload input[type=file] {
+      position: absolute;
+      left: -9999px;
+    }
+    .file-upload-label {
+      display: block;
+      padding: 12px 20px;
+      background: #f8f9fa;
+      border: 2px dashed #dee2e6;
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .file-upload-label:hover {
+      background: #e9ecef;
+      border-color: #667eea;
+    }
+    .location-status {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .location-success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    .location-error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    .location-loading {
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeaa7;
+    }
+    #map {
+      width: 100%;
+      height: 320px;
+      border: 1px solid #dee2e6;
+      border-radius: 10px;
+      margin-top: 0.75rem;
+    }
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .fade-in-up {
+      animation: fadeInUp 0.6s ease-out;
+    }
+    .admin-link {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 10px 15px;
+      border-radius: 25px;
+      text-decoration: none;
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+      z-index: 20;
+    }
+    .admin-link:hover { transform: translateY(-2px); }
+    .hero-section { padding: 2rem; margin: 2rem auto; max-width: 600px; }
+  </style>
+</head>
+<body class="ss-portal ss-report-page">
+  <a href="/admin/login" class="admin-link">
+    <i class="bi bi-gear-fill"></i> Admin
+  </a>
+  
+  <div class="container">
+    <div class="hero-section ss-fade-in-up">
+      <h1 class="title">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        Sadak Suchna
+      </h1>
+      <p class="subtitle">
+        Help make our roads safer by reporting potholes and road damage in your area
+      </p>
+      
+      <div class="form-card hover-lift">
+        <div id="authStatus" class="mb-3"></div>
+        <form id="reportForm" enctype="multipart/form-data">
+          <div id="userInfo" class="row" style="display: none;">
+            <div class="col-12 mb-3">
+              <div class="alert alert-info">
+                <i class="bi bi-person-check"></i> Logged in as: <strong id="loggedUserName"></strong>
+                <button type="button" class="btn btn-sm btn-outline-primary ms-2" onclick="logout()">Logout</button>
+              </div>
+            </div>
+          </div>
+          <div id="guestInfo" class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label required">Full Name</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
+                <input name="name" id="name" class="form-control" placeholder="Enter your full name" required>
+              </div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label required">Mobile Number</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-phone-fill"></i></span>
+                <input name="mobile" id="mobile" class="form-control" placeholder="10-digit mobile number" required pattern="\d{10}">
+              </div>
+              <div class="form-text">We'll use this to contact you about the report</div>
+            </div>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label required">Type</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-list-ul"></i></span>
+              <select name="type" id="type" class="form-select" required>
+                <option value="pothole on road" selected>Pothole on road</option>
+                <option value="manhole cover broken">Manhole cover broken</option>
+                <option value="water logging">Water logging</option>
+                <option value="sewage outflowing on road">Sewage outflowing on road</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label required">State / Union Territory</label>
+              <select name="state" id="state" class="form-select" required>
+                <option value="Haryana" selected>Haryana</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label required">District</label>
+              <select name="district" id="district" class="form-select" required>
+                <option value="Faridabad" selected>Faridabad, Haryana</option>
+                <option value="Chandigarh">Chandigarh, Punjab</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-chat-text-fill"></i></span>
+              <textarea name="description" id="description" class="form-control" rows="3" placeholder="Describe the pothole size, severity, and any safety concerns..."></textarea>
+            </div>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label">Landmark / Address</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-geo-alt-fill"></i></span>
+              <input name="landmark" id="landmark" class="form-control" placeholder="Nearby landmark or full address">
+            </div>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label required">Photo Evidence</label>
+            <div class="file-upload">
+              <input type="file" name="image" id="image" accept="image/png, image/jpeg" required>
+              <label for="image" class="file-upload-label">
+                <i class="bi bi-camera-fill fs-4 text-muted"></i>
+                <div class="mt-2">
+                  <strong>Click to upload photo</strong>
+                  <div class="text-muted">JPG or PNG format, max 5MB</div>
+                </div>
+              </label>
+            </div>
+            <div id="imagePreview" class="mt-2"></div>
+          </div>
+          
+          <div class="mb-4">
+            <div class="d-flex align-items-center gap-3">
+              <button type="button" id="getLocation" class="btn location-btn">
+                <i class="bi bi-geo-alt-fill"></i> Get My Location
+              </button>
+              <div id="locStatus" class="flex-grow-1"></div>
+            </div>
+            <div id="map" aria-label="Select location on map"></div>
+            <small class="text-muted d-block mt-2">Click anywhere on map to set complaint location.</small>
+          </div>
+          
+          <input type="hidden" name="lat" id="lat">
+          <input type="hidden" name="lon" id="lon">
+          
+          <div class="d-grid">
+            <button class="btn btn-primary btn-lg" type="submit">
+              <i class="bi bi-send-fill"></i> Submit Report
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div id="result" class="mt-4"></div>
+    </div>
+  </div>
+
+<script>
+// File upload preview
+document.getElementById('image').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  const preview = document.getElementById('imagePreview');
+  const label = document.querySelector('.file-upload-label');
+  
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      preview.innerHTML = `
+        <div class="position-relative d-inline-block">
+          <img src="${e.target.result}" class="img-thumbnail" style="max-width: 200px; max-height: 150px;">
+          <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0" onclick="clearImage()">
+            <i class="bi bi-x"></i>
+          </button>
+        </div>
+      `;
+      label.innerHTML = `
+        <i class="bi bi-check-circle-fill fs-4 text-success"></i>
+        <div class="mt-2">
+          <strong class="text-success">Photo uploaded</strong>
+          <div class="text-muted">Click to change photo</div>
+        </div>
+      `;
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+function clearImage() {
+  document.getElementById('image').value = '';
+  document.getElementById('imagePreview').innerHTML = '';
+  document.querySelector('.file-upload-label').innerHTML = `
+    <i class="bi bi-camera-fill fs-4 text-muted"></i>
+    <div class="mt-2">
+      <strong>Click to upload photo</strong>
+      <div class="text-muted">JPG or PNG format, max 5MB</div>
+    </div>
+  `;
+}
+
+const locStatusEl = document.getElementById('locStatus');
+const getLocationBtn = document.getElementById('getLocation');
+let map;
+let marker;
+
+function setMapLocation(lat, lon) {
+  updateHiddenCoords(lat, lon);
+  if (!map || !window.google || !google.maps) return;
+
+  const position = { lat: Number(lat), lng: Number(lon) };
+  if (!marker) {
+    marker = new google.maps.Marker({ position, map });
+  } else {
+    marker.setPosition(position);
+  }
+  map.panTo(position);
+}
+
+function setLocationStatus(type, message) {
+  if (!locStatusEl) return;
+  const classes = {
+    success: 'location-status location-success',
+    error: 'location-status location-error',
+    loading: 'location-status location-loading'
+  };
+  const icons = {
+    success: 'bi-check-circle',
+    error: 'bi-x-circle',
+    loading: 'bi-geo-alt'
+  };
+  locStatusEl.innerHTML = `<span class="${classes[type] || classes.loading}">
+    <i class="bi ${icons[type] || icons.loading}"></i> ${message}
+  </span>`;
+}
+
+function updateHiddenCoords(lat, lon) {
+  document.getElementById('lat').value = lat ?? '';
+  document.getElementById('lon').value = lon ?? '';
+}
+
+function requestLocation({ silent = false } = {}) {
+  if (!navigator.geolocation) {
+    if (!silent) {
+      setLocationStatus('error', 'Geolocation not supported');
+    }
+    return;
+  }
+
+  if (!silent) {
+    getLocationBtn.disabled = true;
+    getLocationBtn.innerHTML = '<i class="bi bi-arrow-clockwise ss-spin"></i> Getting Location...';
+    setLocationStatus('loading', 'Locating you...');
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      setMapLocation(pos.coords.latitude, pos.coords.longitude);
+      setLocationStatus('success', 'Location captured successfully');
+      if (!silent) {
+        getLocationBtn.innerHTML = '<i class="bi bi-geo-alt-fill"></i> Location Updated';
+        getLocationBtn.disabled = false;
+      }
+    },
+    (err) => {
+      if (!silent) {
+        setLocationStatus('error', 'Location access denied or failed');
+        getLocationBtn.innerHTML = '<i class="bi bi-geo-alt-fill"></i> Try Again';
+        getLocationBtn.disabled = false;
+      } else {
+        // Silent failures shouldn't spam the UI; briefly inform the user and clear.
+        setLocationStatus('error', 'Unable to auto-detect location (permission denied)');
+        setTimeout(() => { locStatusEl.innerHTML = ''; }, 4000);
+      }
+    },
+    { timeout: 10000, enableHighAccuracy: true }
+  );
+}
+
+getLocationBtn.addEventListener('click', () => requestLocation());
+window.addEventListener('load', () => requestLocation({ silent: true }));
+window.addEventListener('load', loadStates);
+
+function initGoogleMap() {
+  if (!window.google || !google.maps) {
+    setLocationStatus('error', 'Google Maps failed to load');
+    return;
+  }
+
+  map = new google.maps.Map(document.getElementById('map'), {
+    center: { lat: 28.6139, lng: 77.2090 },
+    zoom: 12,
+    mapTypeControl: false
+  });
+
+  map.addListener('click', (event) => {
+    const clickedLat = event.latLng.lat();
+    const clickedLon = event.latLng.lng();
+    setMapLocation(clickedLat, clickedLon);
+    setLocationStatus('success', 'Location selected from map');
+  });
+}
+
+// Check if user is logged in
+const userToken = localStorage.getItem('userToken');
+const userData = JSON.parse(localStorage.getItem('userData') || '{}');
+
+async function loadStates() {
+  try {
+    const res = await fetch('/api/reports/meta/states/list');
+    if (!res.ok) return;
+    const data = await res.json();
+    const stateEl = document.getElementById('state');
+    const states = data.states || [];
+    stateEl.innerHTML = states.map((s) => `<option value="${s}" ${s === 'Haryana' ? 'selected' : ''}>${s}</option>`).join('');
+  } catch (err) {
+    console.warn('Failed to load states list', err);
+  }
+}
+
+if (userToken) {
+  document.getElementById('userInfo').style.display = 'block';
+  document.getElementById('guestInfo').style.display = 'none';
+  document.getElementById('loggedUserName').textContent = userData.name || 'User';
+  // Remove required attributes for authenticated users
+  document.getElementById('name').removeAttribute('required');
+  document.getElementById('mobile').removeAttribute('required');
+  document.getElementById('authStatus').innerHTML = `
+    <div class="alert alert-success">
+      <i class="bi bi-check-circle"></i> You're logged in! Your complaints will be tracked with unique IDs.
+    </div>
+  `;
+} else {
+  document.getElementById('authStatus').innerHTML = `
+    <div class="alert alert-warning">
+      <i class="bi bi-info-circle"></i> 
+      <a href="/user-login" class="alert-link">Login</a> to track your complaints with unique IDs, or continue as guest.
+    </div>
+  `;
+}
+
+function logout() {
+  localStorage.removeItem('userToken');
+  localStorage.removeItem('userData');
+  location.reload();
+}
+
+// Enhanced form submission
+document.getElementById('reportForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = new FormData(form);
+  const resEl = document.getElementById('result');
+  const submitBtn = form.querySelector('button[type="submit"]');
+  
+  // Validate required fields
+  const imageFile = document.getElementById('image').files[0];
+  if (!imageFile) {
+    resEl.innerHTML = `
+      <div class="alert alert-danger">
+        <i class="bi bi-x-circle-fill"></i>
+        <strong>Error:</strong> Please select an image file
+      </div>
+    `;
+    return;
+  }
+  
+  if (!userToken) {
+    const name = document.getElementById('name').value.trim();
+    const mobile = document.getElementById('mobile').value.trim();
+    if (!name || !mobile) {
+      resEl.innerHTML = `
+        <div class="alert alert-danger">
+          <i class="bi bi-x-circle-fill"></i>
+          <strong>Error:</strong> Name and mobile number are required
+        </div>
+      `;
+      return;
+    }
+  }
+  
+  // Disable submit button and show loading
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<i class="bi bi-arrow-clockwise ss-spin"></i> Submitting...';
+  
+  resEl.innerHTML = `
+    <div class="alert alert-info">
+      <i class="bi bi-cloud-upload"></i> Uploading your report...
+    </div>
+  `;
+  
+  try {
+    const headers = {};
+    if (userToken) {
+      headers['Authorization'] = `Bearer ${userToken}`;
+    }
+    
+    const endpoint = userToken ? '/api/reports' : '/api/reports/guest';
+    console.log('Submitting to:', endpoint);
+    console.log('Form data:', Object.fromEntries(data));
+    
+    const res = await fetch(endpoint, { 
+      method: 'POST', 
+      body: data,
+      headers
+    });
+    
+    console.log('Response status:', res.status);
+    const json = await res.json();
+    console.log('Response data:', json);
+    
+    if (res.ok) {
+      const detectionInfo = json.detectionMessage
+        ? `<div class="mt-1 text-success"><i class="bi bi-shield-check"></i> ${json.detectionMessage}</div>`
+        : '';
+      const complaintInfo = json.complaintId ? 
+        `<strong>Complaint ID: ${json.complaintId}</strong><br>` : 
+        `<small>Report ID: ${json.id}</small><br>`;
+      const dashBtn = userToken
+        ? `<div class="mt-3 d-flex flex-wrap gap-2">
+            <a class="btn btn-primary" href="/user-dashboard"><i class="bi bi-speedometer2"></i> Go to Dashboard</a>
+            <button type="button" class="btn btn-outline-primary" id="btnStayHere">Stay on this page</button>
+          </div>`
+        : '';
+      
+      resEl.innerHTML = `
+        <div class="alert alert-success">
+          <i class="bi bi-check-circle-fill"></i>
+          <strong>Report submitted successfully!</strong><br>
+          ${complaintInfo}
+          ${detectionInfo}
+          <small class="text-muted">Thank you for helping improve our roads. We'll review your report soon.</small>
+          ${json.complaintId ? '<br><small class="text-info">You can track this complaint from your dashboard anytime.</small>' : ''}
+          ${dashBtn}
+        </div>
+      `;
+      const stay = document.getElementById('btnStayHere');
+      if (stay) stay.addEventListener('click', () => { resEl.innerHTML = ''; });
+      
+      // Reset form and clear preview
+      form.reset();
+      clearImage();
+      document.getElementById('locStatus').innerHTML = '';
+    } else {
+      throw new Error(json.message || `Server error: ${res.status}`);
+    }
+    
+    // Scroll to result
+    resEl.scrollIntoView({ behavior: 'smooth' });
+    
+  } catch (err) {
+    console.error('Submission error:', err);
+    resEl.innerHTML = `
+      <div class="alert alert-danger">
+        <i class="bi bi-x-circle-fill"></i>
+        <strong>Error:</strong> ${err.message || 'Failed to submit report'}
+      </div>
+    `;
+  } finally {
+    // Re-enable submit button
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '<i class="bi bi-send-fill"></i> Submit Report';
+  }
+});
+
+</script>
+<script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDr8oQe_Ef_qOajWg6Bh8oyZASItzP0bBM&callback=initGoogleMap"></script>
+</body>
+</html>

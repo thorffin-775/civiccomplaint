@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Submit</title>
+</head>
+<body>
+    <h1>Test Report Submission</h1>
+    <form id="testForm" enctype="multipart/form-data">
+        <div>
+            <label>Name:</label>
+            <input name="name" value="Test User" required>
+        </div>
+        <div>
+            <label>Mobile:</label>
+            <input name="mobile" value="1234567890" required>
+        </div>
+        <div>
+            <label>Description:</label>
+            <textarea name="description">Test pothole report</textarea>
+        </div>
+        <div>
+            <label>Landmark:</label>
+            <input name="landmark" value="Test Landmark">
+        </div>
+        <div>
+            <label>Image:</label>
+            <input type="file" name="image" accept="image/*" required>
+        </div>
+        <div>
+            <label>Latitude:</label>
+            <input name="lat" value="12.9716">
+        </div>
+        <div>
+            <label>Longitude:</label>
+            <input name="lon" value="77.5946">
+        </div>
+        <button type="submit">Submit Test</button>
+    </form>
+
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('testForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const data = new FormData(form);
+            const resEl = document.getElementById('result');
+            
+            console.log('Submitting to:', '/api/reports');
+            console.log('Form data:', Object.fromEntries(data.entries()));
+            
+            try {
+                const res = await fetch('/api/reports', { 
+                    method: 'POST', 
+                    body: data 
+                });
+                
+                console.log('Response status:', res.status);
+                console.log('Response headers:', Object.fromEntries(res.headers.entries()));
+                
+                const json = await res.json();
+                console.log('Response JSON:', json);
+                
+                if (!res.ok) {
+                    throw new Error(json.message || `HTTP ${res.status}`);
+                }
+                
+                resEl.innerHTML = `<div style="color: green;">Success: ${JSON.stringify(json)}</div>`;
+            } catch (err) {
+                console.error('Error:', err);
+                resEl.innerHTML = `<div style="color: red;">Error: ${err.message}</div>`;
+            }
+        });
+    </script>
+</body>
+</html>

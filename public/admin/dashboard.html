@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Officer Dashboard — Sadak Suchna</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/public/css/home.css" rel="stylesheet">
+  <link href="/public/styles.css" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+  <script>
+    if (localStorage.getItem('ss_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  </script>
+</head>
+<body class="ss-portal-app">
+  <div class="d-flex">
+    <!-- Mobile Menu Toggle -->
+    <button class="btn btn-primary d-md-none position-fixed" style="top: 20px; left: 20px; z-index: 1100;" id="sidebarToggle">
+      <i class="bi bi-list"></i>
+    </button>
+
+    <!-- Sidebar -->
+    <nav class="ss-app-sidebar p-3" id="sidebar">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h5 class="mb-0" id="sidebarTitle"><i class="bi bi-gear-fill"></i> Admin Panel</h5>
+        <button class="btn btn-sm btn-outline-light d-md-none" id="closeSidebar">
+          <i class="bi bi-x"></i>
+        </button>
+      </div>
+      <ul class="nav flex-column">
+        <li class="nav-item mb-2">
+          <a class="nav-link active" href="#dashboard"><i class="bi bi-house-door"></i> Dashboard</a>
+        </li>
+        <li class="nav-item mb-2">
+          <a class="nav-link" href="#reports"><i class="bi bi-list-ul"></i> All Reports</a>
+        </li>
+        <li class="nav-item mb-2">
+          <a class="nav-link" href="#analytics"><i class="bi bi-bar-chart"></i> Analytics</a>
+        </li>
+        <li class="nav-item mb-2">
+          <a class="nav-link" href="#settings"><i class="bi bi-gear"></i> Settings</a>
+        </li>
+        <li class="nav-item mb-2">
+          <a class="nav-link" href="#" id="navCreateOfficer"><i class="bi bi-person-plus"></i> Create Officer</a>
+        </li>
+        <li class="nav-item mb-2">
+          <a class="nav-link" href="#" id="navManageOfficers"><i class="bi bi-people"></i> Manage Officers</a>
+        </li>
+        <li class="nav-item">
+          <button id="logout" class="btn btn-outline-danger w-100 mt-3"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="ss-app-main flex-grow-1 p-4">
+      <div id="toastArea" class="position-fixed top-0 end-0 p-3" style="z-index: 2000; max-width: 360px;"></div>
+      <!-- Header -->
+      <div class="ss-page-header ss-fade-in-up">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h2 class="mb-1" id="pageTitle"><i class="bi bi-speedometer2"></i> Dashboard</h2>
+            <p class="text-muted mb-0" id="pageSubtitle">Monitor and manage pothole reports</p>
+          </div>
+          <div>
+            <button id="exportCsv" class="btn btn-success me-2">
+              <i class="bi bi-download"></i> Export CSV
+            </button>
+            <button id="refresh" class="btn btn-primary">
+              <i class="bi bi-arrow-clockwise"></i> Refresh
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Cards (Dashboard view only) -->
+      <div class="row mb-4" id="statsSection">
+        <div class="col-md-3 mb-3">
+          <div class="card ss-stat-app total card-hover text-center p-3 ss-fade-in-up">
+            <i class="bi bi-file-earmark-text display-4 text-primary mb-2"></i>
+            <h3 id="totalReports" class="mb-1 fw-bold">0</h3>
+            <p class="mb-0 text-muted">Total Reports</p>
+          </div>
+        </div>
+        <div class="col-md-3 mb-3">
+          <div class="card ss-stat-app pending card-hover text-center p-3 ss-fade-in-up" style="animation-delay: 0.1s">
+            <i class="bi bi-exclamation-triangle display-4 text-warning mb-2"></i>
+            <h3 id="pendingReports" class="mb-1 fw-bold">0</h3>
+            <p class="mb-0 text-muted">Pending</p>
+          </div>
+        </div>
+        <div class="col-md-3 mb-3">
+          <div class="card ss-stat-app fixed card-hover text-center p-3 ss-fade-in-up" style="animation-delay: 0.2s">
+            <i class="bi bi-check-circle display-4 text-success mb-2"></i>
+            <h3 id="fixedReports" class="mb-1 fw-bold">0</h3>
+            <p class="mb-0 text-muted">Fixed</p>
+          </div>
+        </div>
+        <div class="col-md-3 mb-3">
+          <div class="card ss-stat-app monthly card-hover text-center p-3 ss-fade-in-up" style="animation-delay: 0.3s">
+            <i class="bi bi-calendar-event display-4 text-info mb-2"></i>
+            <h3 id="thisMonth" class="mb-1 fw-bold">0</h3>
+            <p class="mb-0 text-muted">This Month</p>
+          </div>
+        </div>
+      </div>
+
+
+
+      <!-- Filters -->
+      <div class="ss-filters-card ss-fade-in-up">
+        <h6 class="mb-3"><i class="bi bi-funnel-fill"></i> Filters & Search</h6>
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label">Status</label>
+            <select id="statusFilter" class="form-select">
+              <option value="">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="Submitted">Submitted</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Rejected">Rejected</option>
+              <option value="fixed">Fixed (legacy)</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Search</label>
+            <input type="text" id="searchInput" class="form-control" placeholder="Name, mobile, landmark...">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">State</label>
+            <input type="text" id="stateFilter" class="form-control" placeholder="Haryana">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Department</label>
+            <select id="departmentFilter" class="form-select">
+              <option value="">All</option>
+              <option value="pwd">PWD</option>
+              <option value="municipal">Municipal</option>
+              <option value="contractor">Contractor</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">From Date</label>
+            <input type="date" id="fromDate" class="form-control">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">To Date</label>
+            <input type="date" id="toDate" class="form-control">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">&nbsp;</label>
+            <button id="applyFilters" class="btn btn-primary w-100 d-block">
+              <i class="bi bi-search"></i> Apply
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reports Table -->
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h6 class="mb-0"><i class="bi bi-table"></i> Reports</h6>
+          <div id="paginationInfo"></div>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Image</th>
+                  <th>Name</th>
+                  <th>Mobile</th>
+                  <th>Location</th>
+                  <th>State</th>
+                  <th>Assigned officers</th>
+                  <th>Description</th>
+                  <th>Status</th>
+                  <th>Priority</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="reportsTable"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card-footer">
+          <nav>
+            <ul class="pagination justify-content-center mb-0" id="pagination"></ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Edit Report</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="editForm">
+            <div class="row">
+              <div class="col-md-6">
+                <label class="form-label">Name</label>
+                <input type="text" id="editName" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Mobile</label>
+                <input type="text" id="editMobile" class="form-control" required>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Description</label>
+              <textarea id="editDescription" class="form-control" rows="3"></textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Landmark</label>
+              <input type="text" id="editLandmark" class="form-control">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Address</label>
+              <input type="text" id="editAddress" class="form-control">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Status</label>
+              <select id="editStatus" class="form-select">
+                <option value="pending">Pending</option>
+                <option value="fixed">Fixed</option>
+              </select>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" id="saveEdit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal fade" id="detailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Report Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="detailImageWrapper" class="text-center mb-3 d-none">
+            <a id="detailImageLink" href="#" target="_blank" rel="noopener">
+              <img id="detailImage" class="img-fluid rounded" style="max-height: 300px; object-fit: contain;" alt="Report image">
+            </a>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <strong>Complaint ID:</strong>
+              <p id="detailComplaintId" class="mb-0">-</p>
+            </div>
+            <div class="col-md-6">
+              <strong>Type:</strong>
+              <p id="detailType" class="mb-0">-</p>
+            </div>
+            <div class="col-md-6">
+              <strong>Name:</strong>
+              <p id="detailName" class="mb-0">-</p>
+            </div>
+            <div class="col-md-6">
+              <strong>Mobile:</strong>
+              <p id="detailMobile" class="mb-0">-</p>
+            </div>
+            <div class="col-12">
+              <strong>Description:</strong>
+              <p id="detailDescription" class="mb-0">-</p>
+            </div>
+            <div class="col-md-6">
+              <strong>Landmark:</strong>
+              <p id="detailLandmark" class="mb-0">-</p>
+            </div>
+            <div class="col-md-6">
+              <strong>Address:</strong>
+              <p id="detailAddress" class="mb-0">-</p>
+            </div>
+            <div class="col-md-6">
+              <strong>State:</strong>
+              <p id="detailState" class="mb-0">-</p>
+            </div>
+            <div class="col-md-6">
+              <strong>Priority:</strong>
+              <p id="detailPriority" class="mb-0">-</p>
+            </div>
+            <div class="col-12">
+              <strong>Assigned officers:</strong>
+              <p id="detailOfficers" class="mb-0">-</p>
+            </div>
+            <div class="col-md-6">
+              <strong>Status:</strong>
+              <p id="detailStatus" class="mb-0">-</p>
+            </div>
+            <div class="col-md-6">
+              <strong>Submitted:</strong>
+              <p id="detailCreated" class="mb-0">-</p>
+            </div>
+            <div class="col-md-6">
+              <strong>Fixed At:</strong>
+              <p id="detailFixed" class="mb-0">-</p>
+            </div>
+            <div class="col-md-6">
+              <strong>Coordinates (lat, lon):</strong>
+              <p id="detailLocationCoords" class="mb-0">-</p>
+            </div>
+            <div class="col-12" id="detailTimeline"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resolve -->
+  <div class="modal fade" id="resolveModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Mark resolved</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <label class="form-label">Resolution remarks</label>
+          <textarea id="resolveRemarks" class="form-control" rows="4" placeholder="Describe resolution…"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-success" id="btnSaveResolve">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reject -->
+  <div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Reject complaint</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <label class="form-label">Rejection reason</label>
+          <textarea id="rejectReason" class="form-control" rows="4" required></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="btnSaveReject">Reject</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forward -->
+  <div class="modal fade" id="forwardModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Forward complaint</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <label class="form-label">Select officer</label>
+          <select id="forwardAssignee" class="form-select mb-3"></select>
+          <label class="form-label">Notes (optional)</label>
+          <textarea id="forwardNotes" class="form-control" rows="3"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btnSaveForward">Forward</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Note -->
+  <div class="modal fade" id="noteModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Add note</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <textarea id="noteBody" class="form-control mb-2" rows="5" placeholder="Internal or official note…"></textarea>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="notePublic">
+            <label class="form-check-label" for="notePublic">Visible to citizen (public)</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btnSaveNote">Save note</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Priority -->
+  <div class="modal fade" id="priorityModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Set priority</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <select id="prioritySelect" class="form-select">
+            <option>Very High</option>
+            <option>High</option>
+            <option>Normal</option>
+            <option>Low</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btnSavePriority">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status (review etc.) -->
+  <div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="statusModalLabel">Update status</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <label class="form-label">Notes (optional)</label>
+          <textarea id="statusNote" class="form-control" rows="3"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btnSaveStatus">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete confirm -->
+  <div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Delete report</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">Soft-delete this complaint? This cannot be undone from the UI.</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="btnConfirmDelete">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create officer -->
+  <div class="modal fade" id="officerCreateModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Create officer</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div class="row g-2">
+            <div class="col-md-6"><label class="form-label">Officer name *</label><input id="officerName" class="form-control"></div>
+            <div class="col-md-6"><label class="form-label">Department type *</label><select id="officerDeptType" class="form-select"></select></div>
+            <div class="col-md-6"><label class="form-label">State</label><input id="officerState" class="form-control" value="Haryana"></div>
+            <div class="col-md-6"><label class="form-label">District</label><input id="officerDistrict" class="form-control" placeholder="Faridabad"></div>
+            <div class="col-md-6"><label class="form-label">Email *</label><input id="officerEmail" type="email" class="form-control"></div>
+            <div class="col-md-6"><label class="form-label">User ID (optional)</label><input id="officerUsername" class="form-control"></div>
+            <div class="col-md-6"><label class="form-label">Password *</label><input id="officerPassword" type="password" class="form-control"></div>
+            <div class="col-md-6"><label class="form-label">Contact number</label><input id="officerMobile" class="form-control"></div>
+            <div class="col-md-6"><label class="form-label">Department / office code</label><input id="officerDeptCode" class="form-control" placeholder="e.g. pwd_faridabad"></div>
+            <div class="col-12"><label class="form-label">Address</label><textarea id="officerAddress" class="form-control" rows="2"></textarea></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btnCreateOfficerSave">Create</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Officers list -->
+  <div class="modal fade" id="officersListModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Manage officers</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div class="input-group mb-3">
+            <input type="text" id="officerSearch" class="form-control" placeholder="Search name, email…">
+            <button class="btn btn-primary" type="button" id="btnOfficerSearch">Search</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm">
+              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Dept type</th><th>State / District</th><th></th></tr></thead>
+              <tbody id="officersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="officerDetailModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Officer details</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body" id="officerDetailBody"></div>
+      </div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/public/admin/dashboard-app.js"></script>
+</body>
+</html>

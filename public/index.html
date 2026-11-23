@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sadak Suchna — Smart Road Complaint &amp; Citizen Portal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sadak Suchna: report potholes and road issues, track complaints, and connect with officers for faster resolution.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/public/css/home.css" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛣️</text></svg>">
+</head>
+<body class="ss-landing">
+  <div class="ss-scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <a class="visually-hidden-focusable position-absolute top-0 start-0 p-3 bg-primary text-white z-1100" href="#main-content" style="z-index:1100">Skip to main content</a>
+
+  <header class="ss-navbar" id="siteNav" role="banner">
+    <nav class="navbar navbar-expand-lg container py-2" aria-label="Primary">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+        <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary text-white" style="width:40px;height:40px;" aria-hidden="true">
+          <i class="bi bi-sign-turn-right-fill fs-5"></i>
+        </span>
+        <span>Sadak Suchna</span>
+      </a>
+      <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navMain" aria-controls="navMain" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMain">
+        <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-1">
+          <li class="nav-item"><a class="nav-link" href="#home">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="/report">Report Complaint</a></li>
+          <li class="nav-item"><a class="nav-link" href="#track-section">Track Complaint</a></li>
+          <li class="nav-item"><a class="nav-link" href="#services">Services</a></li>
+          <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+          <li class="nav-item"><a class="nav-link" href="/admin/login"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Officer Login</a></li>
+          <li class="nav-item d-none" id="navDashItem"><a class="nav-link" href="/user-dashboard"><i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>My Dashboard</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-2 flex-wrap justify-content-lg-end">
+          <button type="button" class="ss-theme-toggle" id="themeToggle" title="Toggle light/dark" aria-label="Toggle color theme">
+            <i class="bi bi-moon-stars-fill" id="themeIcon" aria-hidden="true"></i>
+          </button>
+          <div id="guestAuth" class="d-flex gap-2">
+            <a class="btn ss-btn-outline btn-sm" href="/user-login">Login</a>
+            <a class="btn ss-btn-primary btn-sm" href="/user-login">Register</a>
+          </div>
+          <div id="userAuth" class="dropdown d-none">
+            <button class="btn ss-btn-outline btn-sm dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="userMenuBtn">
+              <i class="bi bi-person-circle fs-5" aria-hidden="true"></i>
+              <span id="userMenuName">Account</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="userMenuBtn">
+              <li><a class="dropdown-item" href="/user-dashboard"><i class="bi bi-speedometer2 me-2"></i>My Dashboard</a></li>
+              <li><a class="dropdown-item" href="/report"><i class="bi bi-plus-circle me-2"></i>New Report</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><button type="button" class="dropdown-item text-danger" id="btnLogoutHome"><i class="bi bi-box-arrow-right me-2"></i>Logout</button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <!-- Hero -->
+    <section class="ss-hero" id="home" aria-labelledby="heroTitle">
+      <div class="ss-hero-blob ss-hero-blob-1" aria-hidden="true"></div>
+      <div class="ss-hero-blob ss-hero-blob-2" aria-hidden="true"></div>
+      <div class="container position-relative">
+        <div class="row align-items-center g-5">
+          <div class="col-lg-6 ss-reveal">
+            <div class="ss-hero-badge">
+              <i class="bi bi-building-check text-primary" aria-hidden="true"></i>
+              Citizen-first · Smart governance
+            </div>
+            <h1 id="heroTitle" class="ss-hero-title display-font">
+              Building <span>Safer Roads</span> Together
+            </h1>
+            <p class="ss-hero-lead">
+              Sadak Suchna is your digital window to report road hazards, track resolution, and work with public works teams—transparently and in real time.
+            </p>
+            <div class="d-flex flex-wrap gap-3 mt-4">
+              <a href="/report" class="btn ss-btn-primary btn-lg px-4">
+                <i class="bi bi-camera-fill me-2" aria-hidden="true"></i>Report a complaint
+              </a>
+              <a href="#track-section" class="btn ss-btn-outline btn-lg px-4">
+                <i class="bi bi-search me-2" aria-hidden="true"></i>Track a complaint
+              </a>
+            </div>
+            <p class="small text-muted mt-4 mb-0">
+              <i class="bi bi-shield-check text-success me-1" aria-hidden="true"></i>
+              Secure submissions · Officer workflows · Status history
+            </p>
+          </div>
+          <div class="col-lg-6 ss-reveal">
+            <div class="ss-hero-visual position-relative">
+              <span class="ss-float-icon" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+              <span class="ss-float-icon" aria-hidden="true"><i class="bi bi-cone-striped"></i></span>
+              <span class="ss-float-icon" aria-hidden="true"><i class="bi bi-truck"></i></span>
+              <div class="ss-hero-card mx-auto" style="max-width:420px;">
+                <svg viewBox="0 0 400 240" class="w-100" role="img" aria-labelledby="heroSvgTitle">
+                  <title id="heroSvgTitle">Stylized road and city illustration</title>
+                  <defs>
+                    <linearGradient id="gRoad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" style="stop-color:#4f46e5"/>
+                      <stop offset="100%" style="stop-color:#0ea5e9"/>
+                    </linearGradient>
+                  </defs>
+                  <rect x="0" y="0" width="400" height="240" rx="16" fill="url(#gRoad)" opacity="0.12"/>
+                  <path d="M40 180 Q200 40 360 180" fill="none" stroke="#4f46e5" stroke-width="6" stroke-linecap="round" opacity="0.35"/>
+                  <rect x="60" y="100" width="280" height="56" rx="8" fill="#0f172a" opacity="0.08"/>
+                  <rect x="80" y="118" width="240" height="8" rx="4" fill="url(#gRoad)" opacity="0.9"/>
+                  <circle cx="100" cy="60" r="22" fill="#0ea5e9" opacity="0.35"/>
+                  <circle cx="300" cy="50" r="18" fill="#6366f1" opacity="0.4"/>
+                  <rect x="170" y="40" width="60" height="70" rx="6" fill="#1e293b" opacity="0.15"/>
+                  <text x="200" y="220" text-anchor="middle" font-family="Outfit, sans-serif" font-size="14" fill="#64748b">Smart infrastructure · Responsive action</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services -->
+    <section class="ss-section bg-white border-top border-bottom" id="services" aria-labelledby="servicesTitle">
+      <div class="container">
+        <h2 id="servicesTitle" class="ss-section-title ss-reveal">What you can do here</h2>
+        <p class="ss-section-sub ss-reveal">Six pillars of a modern road-complaint experience—inspired by trusted public portals, built for your community.</p>
+        <div class="row g-4">
+          <div class="col-md-6 col-xl-4 ss-reveal">
+            <article class="ss-service-card c-indigo h-100">
+              <div class="ss-service-icon"><i class="bi bi-cpu-fill" aria-hidden="true"></i></div>
+              <h3 class="h5 fw-bold mb-2">AI-assisted detection</h3>
+              <p class="text-muted small mb-0">Pothole images can be validated with ML where enabled—reducing false reports and prioritising real hazards.</p>
+            </article>
+          </div>
+          <div class="col-md-6 col-xl-4 ss-reveal">
+            <article class="ss-service-card c-sky h-100">
+              <div class="ss-service-icon"><i class="bi bi-broadcast-pin" aria-hidden="true"></i></div>
+              <h3 class="h5 fw-bold mb-2">Live tracking</h3>
+              <p class="text-muted small mb-0">Follow complaint IDs, status changes, and official updates from submission to resolution.</p>
+            </article>
+          </div>
+          <div class="col-md-6 col-xl-4 ss-reveal">
+            <article class="ss-service-card c-teal h-100">
+              <div class="ss-service-icon"><i class="bi bi-diagram-3-fill" aria-hidden="true"></i></div>
+              <h3 class="h5 fw-bold mb-2">Officer workflows</h3>
+              <p class="text-muted small mb-0">Structured routing to PWD, municipal teams, contractors, and revenue oversight—where configured.</p>
+            </article>
+          </div>
+          <div class="col-md-6 col-xl-4 ss-reveal">
+            <article class="ss-service-card c-amber h-100">
+              <div class="ss-service-icon"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i></div>
+              <h3 class="h5 fw-bold mb-2">Faster resolution</h3>
+              <p class="text-muted small mb-0">Clear priorities, assignments, and timelines help teams close issues with accountability.</p>
+            </article>
+          </div>
+          <div class="col-md-6 col-xl-4 ss-reveal">
+            <article class="ss-service-card c-rose h-100">
+              <div class="ss-service-icon"><i class="bi bi-pin-map-fill" aria-hidden="true"></i></div>
+              <h3 class="h5 fw-bold mb-2">District-level view</h3>
+              <p class="text-muted small mb-0">Capture state, district, and map context so crews know exactly where to intervene.</p>
+            </article>
+          </div>
+          <div class="col-md-6 col-xl-4 ss-reveal">
+            <article class="ss-service-card c-violet h-100">
+              <div class="ss-service-icon"><i class="bi bi-eye-fill" aria-hidden="true"></i></div>
+              <h3 class="h5 fw-bold mb-2">Transparent reporting</h3>
+              <p class="text-muted small mb-0">Citizens see official notes and milestones—building trust in public infrastructure programmes.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="ss-section" id="how-it-works" aria-labelledby="howTitle" style="background:var(--ss-cream);">
+      <div class="container">
+        <h2 id="howTitle" class="ss-section-title text-center ss-reveal">How it works</h2>
+        <p class="ss-section-sub text-center mx-auto ss-reveal">From your phone to the field—a clear, five-step journey.</p>
+        <div class="ss-timeline pt-2">
+          <div class="ss-step ss-reveal">
+            <span class="ss-step-dot" aria-hidden="true"></span>
+            <div class="ss-step-card">
+              <span class="badge bg-primary mb-2">Step 1</span>
+              <h3 class="h5 fw-bold">Submit &amp; upload</h3>
+              <p class="text-muted small mb-0">Describe the issue, attach a photo, and pin the location on the map.</p>
+            </div>
+          </div>
+          <div class="ss-step ss-reveal">
+            <span class="ss-step-dot" aria-hidden="true"></span>
+            <div class="ss-step-card">
+              <span class="badge bg-info text-dark mb-2">Step 2</span>
+              <h3 class="h5 fw-bold">Verification</h3>
+              <p class="text-muted small mb-0">Automated checks (where enabled) help validate pothole reports before routing.</p>
+            </div>
+          </div>
+          <div class="ss-step ss-reveal">
+            <span class="ss-step-dot" aria-hidden="true"></span>
+            <div class="ss-step-card">
+              <span class="badge bg-secondary mb-2">Step 3</span>
+              <h3 class="h5 fw-bold">Officer assignment</h3>
+              <p class="text-muted small mb-0">Complaints reach the right department and officer queue for triage and action.</p>
+            </div>
+          </div>
+          <div class="ss-step ss-reveal">
+            <span class="ss-step-dot" aria-hidden="true"></span>
+            <div class="ss-step-card">
+              <span class="badge bg-warning text-dark mb-2">Step 4</span>
+              <h3 class="h5 fw-bold">Field action</h3>
+              <p class="text-muted small mb-0">Teams and contractors update status, add notes, and mark work in progress or complete.</p>
+            </div>
+          </div>
+          <div class="ss-step ss-reveal">
+            <span class="ss-step-dot" aria-hidden="true"></span>
+            <div class="ss-step-card">
+              <span class="badge bg-success mb-2">Step 5</span>
+              <h3 class="h5 fw-bold">Resolved &amp; visible</h3>
+              <p class="text-muted small mb-0">You receive resolution updates and can always revisit history from your dashboard.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats -->
+    <section class="ss-section bg-white" aria-labelledby="statsTitle">
+      <div class="container">
+        <h2 id="statsTitle" class="ss-section-title text-center ss-reveal">Impact at a glance</h2>
+        <p class="ss-section-sub text-center mx-auto ss-reveal">Live totals from the Sadak Suchna database (refreshed when you load this page).</p>
+        <div class="row g-4 justify-content-center">
+          <div class="col-6 col-md-3 ss-reveal">
+            <div class="ss-stat-card">
+              <i class="bi bi-file-earmark-text fs-3 text-primary mb-2 d-block" aria-hidden="true"></i>
+              <div class="ss-stat-num" id="statRegistered" data-count="0">0</div>
+              <div class="ss-stat-label">Complaints registered</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3 ss-reveal">
+            <div class="ss-stat-card">
+              <i class="bi bi-check-circle fs-3 text-success mb-2 d-block" aria-hidden="true"></i>
+              <div class="ss-stat-num" id="statResolved" data-count="0">0</div>
+              <div class="ss-stat-label">Resolved</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3 ss-reveal">
+            <div class="ss-stat-card">
+              <i class="bi bi-people fs-3 text-info mb-2 d-block" aria-hidden="true"></i>
+              <div class="ss-stat-num" id="statOfficers" data-count="0">0</div>
+              <div class="ss-stat-label">Active officers</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3 ss-reveal">
+            <div class="ss-stat-card">
+              <i class="bi bi-globe2 fs-3 text-warning mb-2 d-block" aria-hidden="true"></i>
+              <div class="ss-stat-num" id="statDistricts" data-count="0">0</div>
+              <div class="ss-stat-label">Districts covered</div>
+            </div>
+          </div>
+        </div>
+        <p id="statFootnote" class="text-center small text-muted mt-3 mb-0 ss-reveal d-none">Could not load live stats; showing zeros.</p>
+      </div>
+    </section>
+
+    <!-- Quick actions -->
+    <section class="ss-section" style="background:linear-gradient(180deg, rgba(99,102,241,0.06) 0%, transparent 100%);" aria-labelledby="quickTitle">
+      <div class="container">
+        <h2 id="quickTitle" class="ss-section-title ss-reveal">Quick actions</h2>
+        <p class="ss-section-sub ss-reveal">Jump straight to the task you need—same reliable routes as before.</p>
+        <div class="row g-4">
+          <div class="col-md-6 col-xl-4 ss-reveal">
+            <a href="/report" class="ss-action-tile">
+              <i class="bi bi-plus-square-dotted" aria-hidden="true"></i>
+              <h3 class="h5 fw-bold">Report new complaint</h3>
+              <p class="text-muted small mb-0">Open the guided form with photo upload and map.</p>
+            </a>
+          </div>
+          <div class="col-md-6 col-xl-4 ss-reveal">
+            <a href="#track-section" class="ss-action-tile">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <h3 class="h5 fw-bold">Track existing complaint</h3>
+              <p class="text-muted small mb-0">Use your complaint ID (login required for API lookup).</p>
+            </a>
+          </div>
+          <div class="col-md-6 col-xl-4 ss-reveal">
+            <a href="/user-dashboard" class="ss-action-tile" id="tileDashboard">
+              <i class="bi bi-speedometer2" aria-hidden="true"></i>
+              <h3 class="h5 fw-bold">Citizen dashboard</h3>
+              <p class="text-muted small mb-0">View all your complaints and timelines in one place.</p>
+            </a>
+          </div>
+          <div class="col-md-6 col-xl-4 ss-reveal">
+            <a href="/admin/login" class="ss-action-tile">
+              <i class="bi bi-shield-lock" aria-hidden="true"></i>
+              <h3 class="h5 fw-bold">Officer login</h3>
+              <p class="text-muted small mb-0">Secure access for authorised departments and roles.</p>
+            </a>
+          </div>
+          <div class="col-md-6 col-xl-4 ss-reveal">
+            <a href="#how-it-works" class="ss-action-tile">
+              <i class="bi bi-book" aria-hidden="true"></i>
+              <h3 class="h5 fw-bold">How the system works</h3>
+              <p class="text-muted small mb-0">Share this section with residents and partners.</p>
+            </a>
+          </div>
+          <div class="col-md-6 col-xl-4 ss-reveal">
+            <a href="/user-login" class="ss-action-tile">
+              <i class="bi bi-person-badge" aria-hidden="true"></i>
+              <h3 class="h5 fw-bold">Create an account</h3>
+              <p class="text-muted small mb-0">Register to track complaints with persistent IDs.</p>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Track -->
+    <section class="ss-section bg-white" id="track-section" aria-labelledby="trackTitle">
+      <div class="container">
+        <div class="row justify-content-center">
+          <div class="col-lg-8 ss-reveal">
+            <h2 id="trackTitle" class="ss-section-title text-center">Track your complaint</h2>
+            <p class="ss-section-sub text-center mx-auto">Enter the complaint ID you received after submission. You must be logged in to fetch status from the server.</p>
+            <div class="ss-track-card">
+              <label for="trackComplaintId" class="form-label fw-semibold">Complaint ID</label>
+              <div class="input-group input-group-lg mb-3">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-hash" aria-hidden="true"></i></span>
+                <input type="text" class="form-control border-start-0" id="trackComplaintId" placeholder="e.g. CPL12345678ABCD" autocomplete="off" aria-describedby="trackHelp">
+                <button class="btn ss-btn-primary px-4" type="button" id="btnTrackHome">
+                  <span class="spinner-border spinner-border-sm d-none" id="trackSpinner" role="status" aria-hidden="true"></span>
+                  <span id="trackBtnLabel">Track</span>
+                </button>
+              </div>
+              <p id="trackHelp" class="small text-muted mb-3">Tip: log in first for instant lookup—or open your <a href="/user-dashboard">dashboard</a>.</p>
+              <div id="trackResultHome" class="rounded-3 border bg-white p-3 d-none" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About / Impact -->
+    <section class="ss-section" id="about" aria-labelledby="aboutTitle" style="background:var(--ss-cream);">
+      <div class="container">
+        <h2 id="aboutTitle" class="ss-section-title ss-reveal">Mission &amp; citizen impact</h2>
+        <p class="ss-section-sub ss-reveal">Sadak Suchna is designed as a bridge between residents and road maintenance teams—transparent, inclusive, and safety-first.</p>
+        <div class="row g-4">
+          <div class="col-md-6 ss-reveal">
+            <div class="d-flex gap-3">
+              <div class="ss-impact-icon" aria-hidden="true"><i class="bi bi-heart-pulse-fill"></i></div>
+              <div>
+                <h3 class="h5 fw-bold">Road safety first</h3>
+                <p class="text-muted small mb-0">Every report helps prioritise repairs where they matter most—school zones, hospitals, and high-traffic corridors.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6 ss-reveal">
+            <div class="d-flex gap-3">
+              <div class="ss-impact-icon" aria-hidden="true"><i class="bi bi-bar-chart-line-fill"></i></div>
+              <div>
+                <h3 class="h5 fw-bold">Smart governance</h3>
+                <p class="text-muted small mb-0">Digital trails and structured statuses support audits, SLAs, and better planning—not paper chasing.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6 ss-reveal">
+            <div class="d-flex gap-3">
+              <div class="ss-impact-icon" aria-hidden="true"><i class="bi bi-megaphone-fill"></i></div>
+              <div>
+                <h3 class="h5 fw-bold">Citizen participation</h3>
+                <p class="text-muted small mb-0">When reporting is easy, more voices are heard—especially in underserved wards and peri-urban areas.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6 ss-reveal">
+            <div class="d-flex gap-3">
+              <div class="ss-impact-icon" aria-hidden="true"><i class="bi bi-patch-check-fill"></i></div>
+              <div>
+                <h3 class="h5 fw-bold">Transparency</h3>
+                <p class="text-muted small mb-0">Official updates and milestones build confidence that public money delivers visible outcomes.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="ss-section bg-white" aria-labelledby="testTitle">
+      <div class="container">
+        <h2 id="testTitle" class="ss-section-title text-center ss-reveal">What residents say</h2>
+        <div class="row g-4 mt-1">
+          <div class="col-md-4 ss-reveal">
+            <figure class="ss-quote mb-0">
+              <p class="mb-3">“I reported a deep pothole near our market; within days the status moved to in-progress. Seeing updates on my phone felt reassuring.”</p>
+              <figcaption class="fw-semibold text-dark not-italic small">— Resident, Faridabad</figcaption>
+            </figure>
+          </div>
+          <div class="col-md-4 ss-reveal">
+            <figure class="ss-quote mb-0">
+              <p class="mb-3">“The form is simple and the complaint ID helps me follow up without visiting the office multiple times.”</p>
+              <figcaption class="fw-semibold text-dark not-italic small">— Shop owner</figcaption>
+            </figure>
+          </div>
+          <div class="col-md-4 ss-reveal">
+            <figure class="ss-quote mb-0">
+              <p class="mb-3">“As a parent, safer school routes matter. This portal makes it easier to flag issues before they cause accidents.”</p>
+              <figcaption class="fw-semibold text-dark not-italic small">— Parent &amp; commuter</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="ss-section ss-faq" id="faq" aria-labelledby="faqTitle" style="background:var(--ss-cream);">
+      <div class="container">
+        <h2 id="faqTitle" class="ss-section-title ss-reveal">Frequently asked questions</h2>
+        <div class="accordion ss-reveal shadow-sm rounded-3 overflow-hidden border bg-white" id="faqAccordion">
+          <div class="accordion-item border-0 border-bottom">
+            <h3 class="accordion-header">
+              <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">Do I need an account to report?</button>
+            </h3>
+            <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+              <div class="accordion-body text-muted small">You can submit as a guest from the Report page. Creating an account lets you track complaints easily from your dashboard.</div>
+            </div>
+          </div>
+          <div class="accordion-item border-0 border-bottom">
+            <h3 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">How does AI verification work?</button>
+            </h3>
+            <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+              <div class="accordion-body text-muted small">For pothole-type reports, the system may call a validation service to check the image. Other issue types follow the standard workflow.</div>
+            </div>
+          </div>
+          <div class="accordion-item border-0 border-bottom">
+            <h3 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">Who sees my personal details?</button>
+            </h3>
+            <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+              <div class="accordion-body text-muted small">Authorised officers handle complaint data for resolution. Public notes on your dashboard are limited to official updates you are meant to see.</div>
+            </div>
+          </div>
+          <div class="accordion-item border-0">
+            <h3 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">How do officers log in?</button>
+            </h3>
+            <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+              <div class="accordion-body text-muted small">Use the Officer Login link for department dashboards. Access is restricted by role and organisation policy.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section class="ss-section bg-white" id="contact" aria-labelledby="contactTitle">
+      <div class="container">
+        <div class="row g-4 align-items-center">
+          <div class="col-lg-6 ss-reveal">
+            <h2 id="contactTitle" class="ss-section-title">Contact &amp; support</h2>
+            <p class="text-muted">For portal feedback, partnerships, or technical support, reach out through the channels your administration publishes.</p>
+            <ul class="list-unstyled small text-muted mb-0">
+              <li class="mb-2"><i class="bi bi-envelope me-2 text-primary" aria-hidden="true"></i><a href="mailto:support@sadaksuchna.local">support@sadaksuchna.local</a></li>
+              <li class="mb-2"><i class="bi bi-telephone me-2 text-primary" aria-hidden="true"></i>Helpline: +919898989898</li>
+              <li><i class="bi bi-clock me-2 text-primary" aria-hidden="true"></i>Response hours: weekdays, 10:00–17:00</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ss-footer" role="contentinfo">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="d-flex align-items-center gap-2 text-white mb-3">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary" style="width:40px;height:40px;"><i class="bi bi-sign-turn-right-fill"></i></span>
+            <span class="fw-bold fs-5">Sadak Suchna</span>
+          </div>
+          <p class="small mb-0">A modern citizen portal for road complaints, tracking, and transparent public works coordination.</p>
+        </div>
+        <div class="col-6 col-md-4">
+          <h3 class="text-white h6 fw-bold mb-3">Quick links</h3>
+          <ul class="list-unstyled small">
+            <li class="mb-2"><a href="/">Home</a></li>
+            <li class="mb-2"><a href="/report">Report complaint</a></li>
+            <li class="mb-2"><a href="/user-login">Citizen login</a></li>
+            <li class="mb-2"><a href="/user-dashboard">Dashboard</a></li>
+            <li class="mb-2"><a href="/admin/login">Officer login</a></li>
+            <li class="mb-2"><a href="#faq">FAQ</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-md-4">
+          <h3 class="text-white h6 fw-bold mb-3">Connect</h3>
+          <div class="d-flex gap-2 mb-3">
+            <a href="#" class="btn btn-outline-light btn-sm rounded-circle" style="width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;" aria-label="Twitter"><i class="bi bi-twitter-x"></i></a>
+            <a href="#" class="btn btn-outline-light btn-sm rounded-circle" style="width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+            <a href="#" class="btn btn-outline-light btn-sm rounded-circle" style="width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+          </div>
+          <p class="small mb-0">&copy; <span id="yearCopy"></span> Sadak Suchna. All rights reserved.</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+(function () {
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => [].slice.call((root || document).querySelectorAll(sel));
+
+  $('#yearCopy').textContent = new Date().getFullYear();
+
+  /* Theme */
+  const root = document.documentElement;
+  const savedTheme = localStorage.getItem('ss_theme');
+  if (savedTheme === 'dark') root.setAttribute('data-theme', 'dark');
+  function syncThemeIcon() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    $('#themeIcon').className = dark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+  }
+  syncThemeIcon();
+  $('#themeToggle').addEventListener('click', function () {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    if (next === 'dark') root.setAttribute('data-theme', 'dark');
+    else root.removeAttribute('data-theme');
+    localStorage.setItem('ss_theme', next);
+    syncThemeIcon();
+  });
+
+  /* Scroll progress + navbar shadow */
+  const nav = $('#siteNav');
+  const prog = $('#scrollProgress');
+  function onScroll() {
+    const h = document.documentElement.scrollHeight - window.innerHeight;
+    const p = h > 0 ? (window.scrollY / h) * 100 : 0;
+    prog.style.width = Math.min(100, p) + '%';
+    nav.classList.toggle('ss-scrolled', window.scrollY > 24);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* Auth UI */
+  const token = localStorage.getItem('userToken');
+  const userData = JSON.parse(localStorage.getItem('userData') || '{}');
+  if (token) {
+    $('#guestAuth').classList.add('d-none');
+    $('#userAuth').classList.remove('d-none');
+    $('#userMenuName').textContent = userData.name || 'My account';
+    var nd = $('#navDashItem');
+    if (nd) nd.classList.remove('d-none');
+  }
+  $('#btnLogoutHome').addEventListener('click', function () {
+    localStorage.removeItem('userToken');
+    localStorage.removeItem('userData');
+    window.location.reload();
+  });
+  $('#tileDashboard').addEventListener('click', function (e) {
+    if (!localStorage.getItem('userToken')) {
+      e.preventDefault();
+      window.location.href = '/user-login';
+    }
+  });
+
+  /* Reveal on scroll */
+  const io = new IntersectionObserver(function (ents) {
+    ents.forEach(function (en) {
+      if (en.isIntersecting) en.target.classList.add('ss-visible');
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  $$('.ss-reveal').forEach(function (el) { io.observe(el); });
+
+  /* Public stats API → data-count, then animate on scroll */
+  async function loadPublicStats() {
+    const foot = $('#statFootnote');
+    try {
+      const res = await fetch('/api/public/stats');
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.message || 'bad response');
+      function set(id, n) {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('data-count', String(Math.max(0, parseInt(n, 10) || 0)));
+      }
+      set('statRegistered', d.complaintsRegistered);
+      set('statResolved', d.complaintsResolved);
+      set('statOfficers', d.activeOfficers);
+      set('statDistricts', d.districtsCovered);
+      if (foot) foot.classList.add('d-none');
+    } catch (e) {
+      if (foot) foot.classList.remove('d-none');
+    }
+  }
+
+  let statsStarted = false;
+  const statsIo = new IntersectionObserver(function (ents) {
+    ents.forEach(function (en) {
+      if (!en.isIntersecting || statsStarted) return;
+      statsStarted = true;
+      $$('.ss-stat-num[data-count]').forEach(function (el) {
+        const target = parseInt(el.getAttribute('data-count'), 10) || 0;
+        const dur = 1400;
+        const t0 = performance.now();
+        function tick(now) {
+          const u = Math.min(1, (now - t0) / dur);
+          const eased = 1 - Math.pow(1 - u, 3);
+          el.textContent = Math.floor(target * eased).toLocaleString();
+          if (u < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    });
+  }, { threshold: 0.35 });
+
+  loadPublicStats().then(function () {
+    const statBlock = $('.ss-stat-num[data-count]');
+    if (statBlock) statsIo.observe(statBlock.closest('.container'));
+  });
+
+  /* Track complaint */
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  $('#trackComplaintId').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); $('#btnTrackHome').click(); }
+  });
+  $('#btnTrackHome').addEventListener('click', async function () {
+    const id = $('#trackComplaintId').value.trim();
+    const box = $('#trackResultHome');
+    const spin = $('#trackSpinner');
+    const lbl = $('#trackBtnLabel');
+    box.classList.add('d-none');
+    if (!id) {
+      box.classList.remove('d-none');
+      box.innerHTML = '<div class="alert alert-warning mb-0">Please enter a complaint ID.</div>';
+      return;
+    }
+    const tok = localStorage.getItem('userToken');
+    if (!tok) {
+      box.classList.remove('d-none');
+      box.innerHTML = '<div class="alert alert-info mb-0">Please <a href="/user-login">log in</a> to track complaints via the API, or open your <a href="/user-dashboard">dashboard</a>.</div>';
+      return;
+    }
+    spin.classList.remove('d-none');
+    lbl.textContent = '…';
+    try {
+      const res = await fetch('/api/reports/track/' + encodeURIComponent(id), {
+        headers: { Authorization: 'Bearer ' + tok }
+      });
+      const data = await res.json();
+      box.classList.remove('d-none');
+      if (!res.ok) {
+        box.innerHTML = '<div class="alert alert-danger mb-0">' + esc(data.message || 'Not found') + '</div>';
+        return;
+      }
+      const st = esc(data.currentStatus || data.status || '');
+      const tl = (data.timeline || []).map(function (t) {
+        return '<li class="list-group-item py-2 small"><strong>' + esc(t.actionTaken) + '</strong> — ' + esc(t.notes || '') + '<br><span class="text-muted">' + new Date(t.timestamp).toLocaleString() + '</span></li>';
+      }).join('');
+      box.innerHTML =
+        '<div class="alert alert-success mb-3"><strong>Status:</strong> ' + st + '</div>' +
+        '<p class="small text-muted mb-2">Complaint <strong>' + esc(data.complaintId) + '</strong></p>' +
+        (tl ? '<p class="fw-semibold small mb-1">Public timeline</p><ul class="list-group list-group-flush border rounded">' + tl + '</ul>' : '');
+    } catch (e) {
+      box.classList.remove('d-none');
+      box.innerHTML = '<div class="alert alert-danger mb-0">Unable to reach server. Try again later.</div>';
+    } finally {
+      spin.classList.add('d-none');
+      lbl.textContent = 'Track';
+    }
+  });
+})();
+  </script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>User Login — Sadak Suchna</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/public/css/home.css" rel="stylesheet">
+  <script>
+    if (localStorage.getItem('ss_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  </script>
+</head>
+<body class="ss-portal ss-portal-login-bg">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-6 col-lg-5">
+        <div class="ss-portal-login-card">
+          <div class="text-center mb-4">
+            <h2 class="display-font fw-bold">Citizen portal</h2>
+            <p class="text-muted mb-0">Login or register to report and track road complaints</p>
+          </div>
+
+          <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#login">Login</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" data-bs-toggle="tab" data-bs-target="#register">Register</button>
+            </li>
+          </ul>
+
+          <div class="tab-content">
+            <div class="tab-pane fade show active" id="login">
+              <form id="loginForm">
+                <div class="mb-3">
+                  <label class="form-label">Email</label>
+                  <input type="email" class="form-control" name="email" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Password</label>
+                  <input type="password" class="form-control" name="password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                  <i class="bi bi-box-arrow-in-right"></i> Login
+                </button>
+                <button type="button" class="btn btn-outline-danger w-100 mt-2" id="googleUserBtn">
+                  <i class="bi bi-google"></i> Login with Google
+                </button>
+              </form>
+            </div>
+
+            <div class="tab-pane fade" id="register">
+              <form id="registerForm">
+                <div class="mb-3">
+                  <label class="form-label">Full Name</label>
+                  <input type="text" class="form-control" name="name" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Email</label>
+                  <input type="email" class="form-control" name="email" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Mobile</label>
+                  <input type="tel" class="form-control" name="mobile" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Password</label>
+                  <input type="password" class="form-control" name="password" id="registerPassword" required autocomplete="new-password">
+                  <ul class="small text-muted mt-2 mb-0 ps-3" id="passwordRequirements">
+                    <li>Minimum password length is 5</li>
+                    <li>At least one uppercase letter, one lowercase letter, one number (0-9), and one special character</li>
+                    <li>Special characters allowed: @, $, %, -, _, *</li>
+                  </ul>
+                  <div id="registerPasswordError" class="alert alert-danger py-2 mt-2 mb-0 d-none" role="alert">
+                    Password must satisfy these conditions
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                  <i class="bi bi-person-plus"></i> Register
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div class="text-center mt-3">
+            <a href="/" class="text-decoration-none">← Back to Home</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const data = Object.fromEntries(formData);
+      
+      try {
+        const res = await fetch('/api/user-auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        
+        if (res.ok) {
+          localStorage.setItem('userToken', result.token);
+          localStorage.setItem('userData', JSON.stringify(result.user));
+          window.location.href = '/user-dashboard';
+        } else {
+          alert(result.message);
+        }
+      } catch (err) {
+        alert('Login failed');
+      }
+    });
+
+    function validateRegisterPassword(password) {
+      const p = String(password || '');
+      return p.length >= 5
+        && /[A-Z]/.test(p)
+        && /[a-z]/.test(p)
+        && /[0-9]/.test(p)
+        && /[@$%\-_*]/.test(p);
+    }
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('registerPasswordError');
+      const formData = new FormData(e.target);
+      const data = Object.fromEntries(formData);
+
+      if (!validateRegisterPassword(data.password)) {
+        errEl.classList.remove('d-none');
+        return;
+      }
+      errEl.classList.add('d-none');
+
+      try {
+        const res = await fetch('/api/user-auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        
+        if (res.ok) {
+          alert('Registration successful! Please login.');
+          document.querySelector('[data-bs-target="#login"]').click();
+          document.getElementById('registerForm').reset();
+        } else {
+          if (result.message === 'Password must satisfy these conditions') {
+            errEl.classList.remove('d-none');
+          } else {
+            alert(result.message);
+          }
+        }
+      } catch (err) {
+        alert('Registration failed');
+      }
+    });
+
+    document.getElementById('registerPassword')?.addEventListener('input', () => {
+      document.getElementById('registerPasswordError')?.classList.add('d-none');
+    });
+
+    function handleGoogleCredentialResponse(response) {
+      fetch('/api/user-auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: response.credential })
+      })
+      .then(res => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (!ok) throw new Error(data.message || 'Google login failed');
+        localStorage.setItem('userToken', data.token);
+        localStorage.setItem('userData', JSON.stringify(data.user));
+        window.location.href = '/user-dashboard';
+      })
+      .catch(err => alert(err.message));
+    }
+
+    document.getElementById('googleUserBtn').addEventListener('click', () => {
+      google.accounts.id.initialize({
+        client_id: '364744632166-1dns6ea61ih5t1nfppqrefi543q913s0.apps.googleusercontent.com',
+        callback: handleGoogleCredentialResponse
+      });
+      google.accounts.id.prompt();
+    });
+  </script>
+</body>
+</html>
