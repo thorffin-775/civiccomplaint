@@ -10,6 +10,7 @@ const authRoutes = require('./routes/auth');
 const userAuthRoutes = require('./routes/user-auth');
 const reportRoutes = require('./routes/reports');
 const publicRoutes = require('./routes/public');
+const chatbotRoutes = require('./routes/chatbot');
 const { seedDefaultAccounts } = require('./utils/seed-default-accounts');
 
 const app = express();
@@ -27,6 +28,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/user-auth', userAuthRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/public', publicRoutes);
+app.use('/api/chatbot', chatbotRoutes);
 
 // Serve frontend pages
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));

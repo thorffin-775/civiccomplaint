@@ -1,50 +1,61 @@
-<<<<<<< HEAD
-# Pothole Tracker
+# Sadak Suchna — Smart Road Complaint & Citizen Portal
 
-Requirements: Node 18+, MongoDB running locally or URI.
+Requirements: Node 18+, MongoDB running locally or URI, Python 3.9+ (for ML validation).
 
-1. Install
+## Quick Start
+
+1. Install Node dependencies:
+   ```bash
    npm install
+   ```
 
-2. Create .env (see .env.example). Example:
+2. Configure `.env` (see `.env.example`):
+   ```env
    PORT=5000
-   MONGO_URI=mongodb://localhost:27017/pothole-tracker
-   JWT_SECRET=change_this
+   MONGO_URI=mongodb://localhost:27017/pothole_updated
+   JWT_SECRET=change_this_secret
    JWT_EXPIRES_IN=7d
+   GEMINI_API_KEY=your_gemini_api_key_here
+   GEMINI_MODEL=gemini-2.5-flash
+   ```
 
-3. Start
+3. Start backend server:
+   ```bash
    npm run dev
+   ```
 
-4. Create admin (one-time):
-   Use POST /api/auth/register with JSON { "email":"you@x.com", "password":"strongpass", "name":"Admin" }
-   Example with curl:
-     curl -X POST -H "Content-Type:application/json" -d '{"email":"admin@example.com","password":"pass"}' http://localhost:5000/api/auth/register
+4. Visit:
+   - Citizen Home & Tracking: http://localhost:5000/
+   - Report Defect: http://localhost:5000/report
+   - Citizen Login / Dashboard: http://localhost:5000/user-login
+   - Officer / Admin Login: http://localhost:5000/admin/login
 
-5. Visit:
-   - User form: http://localhost:5000/
-   - Admin login: http://localhost:5000/admin/login
+---
 
-## ML pothole validation (Flask + TFLite)
+## 🤖 Gemini AI Chatbot (SadakSuchna Sahayak)
 
-For `type = pothole on road`, Node validates the uploaded image with a local Flask ML API before saving:
+An interactive civic assistant powered by Google Gemini and real-time MongoDB data queries:
+- **Instant Complaint Status Tracking:** Check live progress and assigned department/contractor by complaint ID.
+- **District Grievance Statistics:** Get aggregated counts and defect breakdowns for Faridabad and other districts.
+- **User Grievance History:** Shows authenticated citizens their own submitted complaints.
+- **Multilingual Support:** Answers naturally in English, Hindi (हिंदी), and Hinglish.
+- **Floating UI Widget:** Pre-integrated across citizen and officer dashboards.
 
-- If model says pothole: complaint is saved and UI shows "Pothole detected".
-- If model says no-pothole: complaint is rejected and UI shows "Kindly Upload photo clearly.No Pothole detected currently.".
+To activate Gemini:
+1. Get a free API key from [Google AI Studio](https://aistudio.google.com/).
+2. Add `GEMINI_API_KEY=your_key` to `.env`.
 
-### Setup
+---
 
-1. Put model file here:
-   - `ml-backend/models/pothole.tflite`
-2. Install Python deps:
-   - `python -m pip install -r ml-backend/requirements.txt`
-3. Start Flask ML server:
-   - `python ml-backend/app.py`
-4. Start Node server:
-   - `npm run dev`
+## 🧠 ML Pothole Validation (Flask + TFLite)
 
-Default ML endpoint used by Node is set in `.env`:
-- `ML_VALIDATE_URL=http://127.0.0.1:5001/detect`
-=======
-# civiccomplaint
-yhi wala project edit krna hai
->>>>>>> 88f0e6b4ceea9ddffbceb33b2ab8c90bce937834
+For `type = pothole on road`, Node validates the uploaded image with the local Flask ML service:
+- If model detects a pothole, the report is accepted.
+- If no pothole is detected, the user is prompted to upload a clearer image.
+
+### Setup ML Backend:
+```bash
+python -m pip install -r ml-backend/requirements.txt
+python ml-backend/app.py
+```
+Default ML endpoint configured in `.env`: `ML_VALIDATE_URL=http://127.0.0.1:5001/detect`
