@@ -12,7 +12,7 @@ Requirements: Node 18+, MongoDB running locally or URI, Python 3.9+ (for ML vali
 2. Configure `.env` (see `.env.example`):
    ```env
    PORT=5000
-   MONGO_URI=mongodb://localhost:27017/pothole_updated
+   MONGO_URI=mongodb://yourpath
    JWT_SECRET=change_this_secret
    JWT_EXPIRES_IN=7d
    GEMINI_API_KEY=your_gemini_api_key_here
