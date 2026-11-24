@@ -5,6 +5,7 @@ const adminSchema = new mongoose.Schema({
   passwordHash: { type: String, required: true },
   name: { type: String },
   role: { type: String, default: 'admin' },
+  isActive: { type: Boolean, default: true },
   createdAt: { type: Date, default: Date.now }
 });
 

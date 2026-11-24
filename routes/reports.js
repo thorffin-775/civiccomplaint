@@ -12,7 +12,6 @@ const ComplaintActivityLog = require('../models/ComplaintActivityLog');
 const ComplaintAssignment = require('../models/ComplaintAssignment');
 const rateLimit = require('express-rate-limit');
 const mongoose = require('mongoose');
-const { pathToFileURL } = require('url');
 
 const generateComplaintId = () => {
   const prefix = 'CPL';
@@ -235,8 +234,7 @@ const validatePotholeImage = async (file) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        image_path: file.path,
-        image_file_url: pathToFileURL(file.path).href
+        image_path: file.path
       }),
       signal: controller.signal
     });

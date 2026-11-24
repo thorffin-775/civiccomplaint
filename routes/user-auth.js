@@ -77,15 +77,13 @@ router.post('/google', async (req, res) => {
     if (!payload?.email) return res.status(401).json({ message: 'Invalid Google profile' });
 
     const email = payload.email.toLowerCase();
-    let role = null;
-    if (email === GOOGLE_USER_EMAIL) role = 'user';
-    if (email === GOOGLE_OFFICER_EMAIL) role = req.body.roleHint || 'admin';
-    if (!role || !['user', 'admin', 'pwd', 'municipal', 'contractor', 'revenue'].includes(role)) {
+    if (![GOOGLE_USER_EMAIL, GOOGLE_OFFICER_EMAIL].includes(email)) {
       return res.status(403).json({ message: 'Unauthorized Google account' });
     }
 
     let user = await User.findOne({ email });
     if (!user) {
+      const role = email === GOOGLE_USER_EMAIL ? 'user' : 'admin';
       user = new User({
         email,
         name: payload.name || email.split('@')[0],
@@ -96,9 +94,8 @@ router.post('/google', async (req, res) => {
         state: 'Haryana'
       });
     } else {
+      if (user.isActive === false) return res.status(403).json({ message: 'Account is inactive' });
       user.googleId = payload.sub;
-      if (role === 'user') user.role = 'user';
-      if (email === GOOGLE_OFFICER_EMAIL && req.body.roleHint) user.role = req.body.roleHint;
     }
     await user.save();
 

@@ -19,19 +19,14 @@
 
   const el = (id) => document.getElementById(id);
 
-  function escapeHtml(s) {
-    return String(s ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
   const showToast = (msg, isError) => {
     const t = el('toastArea');
     if (!t) return alert(msg);
-    t.innerHTML = `<div class="alert alert-${isError ? 'danger' : 'success'} shadow-sm mb-0 py-2">${msg}</div>`;
-    setTimeout(() => { t.innerHTML = ''; }, 5000);
+    const alertElement = document.createElement('div');
+    alertElement.className = `alert alert-${isError ? 'danger' : 'success'} shadow-sm mb-0 py-2`;
+    alertElement.textContent = String(msg ?? '');
+    t.replaceChildren(alertElement);
+    setTimeout(() => t.replaceChildren(), 5000);
   };
 
   function priorityBadge(p) {
@@ -42,27 +37,76 @@
       Normal: 'bg-secondary',
       Low: 'bg-info text-dark'
     };
-    return `<span class="badge ${map[v] || 'bg-secondary'}">${escapeHtml(v)}</span>`;
+    const badge = document.createElement('span');
+    badge.className = `badge ${map[v] || 'bg-secondary'}`;
+    badge.textContent = String(v);
+    return badge;
   }
 
   function statusBadge(s) {
     const v = s || '';
     const ok = ['Resolved', 'fixed'].includes(v);
-    return `<span class="badge ${ok ? 'bg-success' : 'bg-warning text-dark'}">${v}</span>`;
+    const badge = document.createElement('span');
+    badge.className = `badge ${ok ? 'bg-success' : 'bg-warning text-dark'}`;
+    badge.textContent = String(v);
+    return badge;
   }
 
   function officerCell(r) {
+    const container = document.createElement('div');
     const bits = [];
     if (r.assignedPwdOfficerName || (r.assignedPwdOfficer && r.assignedPwdOfficer.name)) {
-      bits.push(`PWD: ${escapeHtml(r.assignedPwdOfficerName || r.assignedPwdOfficer.name)}`);
-    } else if (r.assignedPwd) bits.push(`PWD: ${escapeHtml(r.assignedPwd)}`);
+      bits.push(`PWD: ${r.assignedPwdOfficerName || r.assignedPwdOfficer.name}`);
+    } else if (r.assignedPwd) bits.push(`PWD: ${r.assignedPwd}`);
     if (r.assignedMunicipalOfficerName || (r.assignedMunicipalOfficer && r.assignedMunicipalOfficer.name)) {
-      bits.push(`MC: ${escapeHtml(r.assignedMunicipalOfficerName || r.assignedMunicipalOfficer.name)}`);
-    } else if (r.assignedMunicipality) bits.push(`MC: ${escapeHtml(r.assignedMunicipality)}`);
+      bits.push(`MC: ${r.assignedMunicipalOfficerName || r.assignedMunicipalOfficer.name}`);
+    } else if (r.assignedMunicipality) bits.push(`MC: ${r.assignedMunicipality}`);
     if (r.assignedContractorName || (r.assignedContractor && r.assignedContractor.name)) {
-      bits.push(`Ctr: ${escapeHtml(r.assignedContractorName || r.assignedContractor.name)}`);
+      bits.push(`Ctr: ${r.assignedContractorName || r.assignedContractor.name}`);
     }
-    return bits.length ? bits.join('<br>') : '<span class="text-muted">—</span>';
+    if (!bits.length) {
+      container.className = 'text-muted';
+      container.textContent = '—';
+      return container;
+    }
+    bits.forEach((bit, index) => {
+      if (index) container.appendChild(document.createElement('br'));
+      container.appendChild(document.createTextNode(String(bit)));
+    });
+    return container;
+  }
+
+  function safeUploadUrl(value) {
+    if (typeof value !== 'string' || !value) return '';
+    try {
+      const url = new URL(value, window.location.origin);
+      if (url.origin !== window.location.origin || !url.pathname.startsWith('/uploads/')) return '';
+      return url.pathname;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function appendTextCell(row, value, className) {
+    const cell = document.createElement('td');
+    if (className) cell.className = className;
+    cell.textContent = String(value ?? '');
+    row.appendChild(cell);
+    return cell;
+  }
+
+  function addActionButton(container, title, iconClass, className, onClick) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.title = title;
+    button.setAttribute('aria-label', title);
+    const icon = document.createElement('i');
+    icon.className = iconClass;
+    button.appendChild(icon);
+    button.addEventListener('click', onClick);
+    container.appendChild(button);
+    return button;
   }
 
   const canMutate = ['admin', 'pwd', 'municipal', 'contractor'].includes(myRole);
@@ -114,9 +158,9 @@
     const title = el('pageTitle');
     const subtitle = el('pageSubtitle');
     if (title) {
-      title.innerHTML = isReports
-        ? '<i class="bi bi-list-ul"></i> All Reports'
-        : '<i class="bi bi-speedometer2"></i> Dashboard';
+      const icon = document.createElement('i');
+      icon.className = isReports ? 'bi bi-list-ul' : 'bi bi-speedometer2';
+      title.replaceChildren(icon, document.createTextNode(isReports ? ' All Reports' : ' Dashboard'));
     }
     if (subtitle) {
       subtitle.textContent = isReports
@@ -182,61 +226,97 @@
 
   function renderReports(reports) {
     const tbody = el('reportsTable');
-    const imgFallback = "this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2260%22 height=%2240%22><rect fill=%22%23eee%22 width=%22100%25%22 height=%22100%25%22/><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=middle text-anchor=middle fill=%22%23999%22 font-size=%2210%22>No img</text></svg>'";
-    tbody.innerHTML = reports.map((r) => {
+    tbody.replaceChildren();
+    reports.forEach((r) => {
       const resolved = ['Resolved', 'fixed'].includes(r.currentStatus || r.status);
-      const actions = [];
-      actions.push(`<button type="button" class="btn btn-outline-primary btn-sm" title="Details" onclick="window.__dash.viewDetail('${r._id}')"><i class="bi bi-eye"></i></button>`);
+      const reportId = String(r._id ?? '');
+      const row = document.createElement('tr');
+
+      const imageCell = document.createElement('td');
+      const imageUrl = safeUploadUrl(r.imageUrl);
+      if (imageUrl) {
+        const image = document.createElement('img');
+        image.src = imageUrl;
+        image.alt = 'Complaint evidence';
+        image.className = 'rounded';
+        image.style.cssText = 'width:60px;height:40px;object-fit:cover;';
+        image.addEventListener('error', () => {
+          image.replaceWith(document.createTextNode('No img'));
+        }, { once: true });
+        imageCell.appendChild(image);
+      } else {
+        imageCell.textContent = 'No img';
+      }
+      row.appendChild(imageCell);
+
+      appendTextCell(row, r.name);
+      appendTextCell(row, r.mobile);
+      appendTextCell(row, r.landmark || r.address || 'N/A');
+      appendTextCell(row, r.state || 'N/A');
+      const officers = document.createElement('td');
+      officers.appendChild(officerCell(r));
+      row.appendChild(officers);
+      const description = String(r.description || 'N/A');
+      appendTextCell(row, `${description.slice(0, 80)}${description.length > 80 ? '…' : ''}`);
+
+      const status = document.createElement('td');
+      status.appendChild(statusBadge(r.currentStatus || r.status));
+      row.appendChild(status);
+      const priority = document.createElement('td');
+      priority.appendChild(priorityBadge(r.priority));
+      row.appendChild(priority);
+      appendTextCell(row, new Date(r.createdAt).toLocaleDateString());
+
+      const actionsCell = document.createElement('td');
+      const actions = document.createElement('div');
+      actions.className = 'd-flex flex-wrap gap-1';
+      addActionButton(actions, 'Details', 'bi bi-eye', 'btn btn-outline-primary btn-sm', () => viewDetail(reportId));
       if (isAdmin) {
-        actions.push(`<button type="button" class="btn btn-outline-secondary btn-sm" title="Edit" onclick="window.__dash.editReport('${r._id}')"><i class="bi bi-pencil"></i></button>`);
+        addActionButton(actions, 'Edit', 'bi bi-pencil', 'btn btn-outline-secondary btn-sm', () => editReport(reportId));
       }
       if (!isRevenue && canMutate) {
-        actions.push(`<button type="button" class="btn btn-outline-dark btn-sm" title="Priority" onclick="window.__dash.openPriorityModal('${r._id}','${(r.priority || 'Normal').replace(/'/g, "\\'")}')"><i class="bi bi-flag"></i></button>`);
-        actions.push(`<button type="button" class="btn btn-outline-primary btn-sm" title="Note" onclick="window.__dash.openNoteModal('${r._id}')"><i class="bi bi-chat-left-text"></i></button>`);
-        actions.push(`<button type="button" class="btn btn-outline-secondary btn-sm" title="Review" onclick="window.__dash.openStatusModal('${r._id}','Under Review')"><i class="bi bi-search"></i></button>`);
+        addActionButton(actions, 'Priority', 'bi bi-flag', 'btn btn-outline-dark btn-sm', () => openPriorityModal(reportId, r.priority));
+        addActionButton(actions, 'Note', 'bi bi-chat-left-text', 'btn btn-outline-primary btn-sm', () => openNoteModal(reportId));
+        addActionButton(actions, 'Review', 'bi bi-search', 'btn btn-outline-secondary btn-sm', () => openStatusModal(reportId, 'Under Review'));
       }
       if (isAdmin) {
-        actions.push(`<button type="button" class="btn btn-outline-warning btn-sm" title="Forward PWD" onclick="window.__dash.openForwardModal('${r._id}','pwd')"><i class="bi bi-building"></i></button>`);
-        actions.push(`<button type="button" class="btn btn-outline-info btn-sm" title="Forward Municipal" onclick="window.__dash.openForwardModal('${r._id}','municipal')"><i class="bi bi-bank"></i></button>`);
-        actions.push(`<button type="button" class="btn btn-outline-secondary btn-sm" title="Forward Revenue" onclick="window.__dash.openForwardModal('${r._id}','revenue')"><i class="bi bi-journal-text"></i></button>`);
-        actions.push(`<button type="button" class="btn btn-outline-warning btn-sm" title="Forward Contractor" onclick="window.__dash.openForwardModal('${r._id}','contractor')"><i class="bi bi-hammer"></i></button>`);
+        addActionButton(actions, 'Forward PWD', 'bi bi-building', 'btn btn-outline-warning btn-sm', () => openForwardModal(reportId, 'pwd'));
+        addActionButton(actions, 'Forward Municipal', 'bi bi-bank', 'btn btn-outline-info btn-sm', () => openForwardModal(reportId, 'municipal'));
+        addActionButton(actions, 'Forward Revenue', 'bi bi-journal-text', 'btn btn-outline-secondary btn-sm', () => openForwardModal(reportId, 'revenue'));
+        addActionButton(actions, 'Forward Contractor', 'bi bi-hammer', 'btn btn-outline-warning btn-sm', () => openForwardModal(reportId, 'contractor'));
       }
       if ((myRole === 'pwd' || myRole === 'municipal') && !isRevenue) {
-        actions.push(`<button type="button" class="btn btn-outline-warning btn-sm" title="Assign contractor" onclick="window.__dash.openForwardModal('${r._id}','contractor')"><i class="bi bi-hammer"></i></button>`);
+        addActionButton(actions, 'Assign contractor', 'bi bi-hammer', 'btn btn-outline-warning btn-sm', () => openForwardModal(reportId, 'contractor'));
       }
       if (!isRevenue && canMutate && !resolved) {
-        actions.push(`<button type="button" class="btn btn-success btn-sm text-white" title="Mark resolved" onclick="window.__dash.openResolveModal('${r._id}')"><i class="bi bi-check-lg"></i></button>`);
-        actions.push(`<button type="button" class="btn btn-outline-danger btn-sm" title="Reject" onclick="window.__dash.openRejectModal('${r._id}')"><i class="bi bi-x-lg"></i></button>`);
+        addActionButton(actions, 'Mark resolved', 'bi bi-check-lg', 'btn btn-success btn-sm text-white', () => openResolveModal(reportId));
+        addActionButton(actions, 'Reject', 'bi bi-x-lg', 'btn btn-outline-danger btn-sm', () => openRejectModal(reportId));
       }
       if (isAdmin) {
-        actions.push(`<button type="button" class="btn btn-outline-danger btn-sm" title="Delete" onclick="window.__dash.openDeleteModal('${r._id}')"><i class="bi bi-trash"></i></button>`);
+        addActionButton(actions, 'Delete', 'bi bi-trash', 'btn btn-outline-danger btn-sm', () => openDeleteModal(reportId));
       }
-      return `
-    <tr>
-      <td><img src="${r.imageUrl || ''}" style="width:60px;height:40px;object-fit:cover;" class="rounded" onerror="${imgFallback}"></td>
-      <td>${r.name}</td>
-      <td>${r.mobile}</td>
-      <td>${r.landmark || r.address || 'N/A'}</td>
-      <td>${r.state || 'N/A'}</td>
-      <td>${officerCell(r)}</td>
-      <td>${(r.description || 'N/A').slice(0, 80)}${(r.description || '').length > 80 ? '…' : ''}</td>
-      <td>${statusBadge(r.currentStatus || r.status)}</td>
-      <td>${priorityBadge(r.priority)}</td>
-      <td>${new Date(r.createdAt).toLocaleDateString()}</td>
-      <td><div class="d-flex flex-wrap gap-1">${actions.join('')}</div></td>
-    </tr>`;
-    }).join('');
+      actionsCell.appendChild(actions);
+      row.appendChild(actionsCell);
+      tbody.appendChild(row);
+    });
   }
 
   function renderPagination(total, page, limit) {
     const totalPages = Math.max(1, Math.ceil(total / limit));
     el('paginationInfo').textContent = `Page ${page} of ${totalPages} (${total} total)`;
-    let html = '';
-    for (let i = 1; i <= totalPages; i++) {
-      html += `<li class="page-item ${i === page ? 'active' : ''}"><a class="page-link" href="#" data-page="${i}">${i}</a></li>`;
-    }
     const pag = el('pagination');
-    pag.innerHTML = html;
+    pag.replaceChildren();
+    for (let i = 1; i <= totalPages; i++) {
+      const item = document.createElement('li');
+      item.className = `page-item ${i === page ? 'active' : ''}`;
+      const link = document.createElement('a');
+      link.className = 'page-link';
+      link.href = '#';
+      link.dataset.page = String(i);
+      link.textContent = String(i);
+      item.appendChild(link);
+      pag.appendChild(item);
+    }
     pag.querySelectorAll('a.page-link').forEach((a) => {
       a.addEventListener('click', (e) => {
         e.preventDefault();
@@ -290,17 +370,32 @@
   async function openForwardModal(reportId, toRole) {
     pendingForward = { reportId, toRole };
     el('forwardNotes').value = '';
-    el('forwardAssignee').innerHTML = '<option value="">Loading…</option>';
+    const assigneeSelect = el('forwardAssignee');
+    const loadingOption = document.createElement('option');
+    loadingOption.value = '';
+    loadingOption.textContent = 'Loading…';
+    assigneeSelect.replaceChildren(loadingOption);
     const modal = new bootstrap.Modal(el('forwardModal'));
     modal.show();
     try {
       const res = await fetch(`/api/auth/officers/assignable?target=${encodeURIComponent(toRole)}`, { headers: authHeaders() });
       const list = await res.json();
       if (!res.ok) throw new Error(list.message || 'Failed to load officers');
-      el('forwardAssignee').innerHTML = '<option value="">Select officer…</option>' +
-        list.map((o) => `<option value="${o._id}">${o.name} (${o.email})</option>`).join('');
+      const options = [document.createElement('option')];
+      options[0].value = '';
+      options[0].textContent = 'Select officer…';
+      list.forEach((officer) => {
+        const option = document.createElement('option');
+        option.value = String(officer._id ?? '');
+        option.textContent = `${officer.name || ''} (${officer.email || ''})`;
+        options.push(option);
+      });
+      assigneeSelect.replaceChildren(...options);
     } catch (e) {
-      el('forwardAssignee').innerHTML = `<option value="">${e.message}</option>`;
+      const errorOption = document.createElement('option');
+      errorOption.value = '';
+      errorOption.textContent = String(e.message || 'Failed to load officers');
+      assigneeSelect.replaceChildren(errorOption);
     }
   }
 
@@ -413,8 +508,8 @@
       el('detailLandmark').textContent = report.landmark || 'N/A';
       el('detailAddress').textContent = report.address || 'N/A';
       el('detailState').textContent = report.state || 'N/A';
-      el('detailPriority').innerHTML = priorityBadge(report.priority);
-      el('detailOfficers').innerHTML = officerCell(report);
+      el('detailPriority').replaceChildren(priorityBadge(report.priority));
+      el('detailOfficers').replaceChildren(officerCell(report));
       el('detailStatus').textContent = report.currentStatus || report.status || 'N/A';
       el('detailCreated').textContent = report.createdAt ? new Date(report.createdAt).toLocaleString() : 'N/A';
       el('detailFixed').textContent = report.fixedAt ? new Date(report.fixedAt).toLocaleString() : 'Not fixed yet';
@@ -424,14 +519,16 @@
 
       const img = el('detailImage');
       const imgWrapper = el('detailImageWrapper');
-      if (report.imageUrl) {
-        img.src = report.imageUrl;
+      const imageUrl = safeUploadUrl(report.imageUrl);
+      if (imageUrl) {
+        img.src = imageUrl;
         img.alt = `Report image ${report.complaintId || ''}`;
         imgWrapper.classList.remove('d-none');
-        el('detailImageLink').href = report.imageUrl;
+        el('detailImageLink').href = imageUrl;
       } else {
         imgWrapper.classList.add('d-none');
         img.src = '';
+        el('detailImageLink').removeAttribute('href');
       }
 
       const actRes = await fetch(`/api/reports/${id}/activity`, { headers: authHeaders() });
@@ -439,16 +536,40 @@
       const timeline = el('detailTimeline');
       const logs = act.logs || [];
       const assigns = act.assignments || [];
-      timeline.innerHTML = `
-        <h6 class="mt-3">Assignments</h6>
-        <ul class="list-group list-group-flush small">${assigns.map((a) =>
-    `<li class="list-group-item">${escapeHtml(new Date(a.assignedAt).toLocaleString())} — ${escapeHtml(a.fromRole)} → ${escapeHtml(a.toRole)}: ${escapeHtml(a.assigneeLabel || a.assigneeId?.name || '')}</li>`
-  ).join('') || '<li class="list-group-item text-muted">None</li>'}</ul>
-        <h6 class="mt-3">Activity</h6>
-        <ul class="list-group list-group-flush small">${logs.map((l) =>
-    `<li class="list-group-item"><strong>${escapeHtml(l.actionTaken)}</strong> (${escapeHtml(l.actorName)}, ${escapeHtml(l.role)}) ${l.notes ? '— ' + escapeHtml(l.notes) : ''}<br><span class="text-muted">${escapeHtml(new Date(l.timestamp).toLocaleString())}</span></li>`
-  ).join('') || '<li class="list-group-item text-muted">None</li>'}</ul>
-      `;
+      timeline.replaceChildren();
+      const addTimelineSection = (heading, entries, renderEntry) => {
+        const title = document.createElement('h6');
+        title.className = 'mt-3';
+        title.textContent = heading;
+        timeline.appendChild(title);
+        const list = document.createElement('ul');
+        list.className = 'list-group list-group-flush small';
+        if (entries.length) entries.forEach((entry) => list.appendChild(renderEntry(entry)));
+        else {
+          const empty = document.createElement('li');
+          empty.className = 'list-group-item text-muted';
+          empty.textContent = 'None';
+          list.appendChild(empty);
+        }
+        timeline.appendChild(list);
+      };
+      addTimelineSection('Assignments', assigns, (assignment) => {
+        const item = document.createElement('li');
+        item.className = 'list-group-item';
+        item.textContent = `${new Date(assignment.assignedAt).toLocaleString()} — ${assignment.fromRole || ''} → ${assignment.toRole || ''}: ${assignment.assigneeLabel || assignment.assigneeId?.name || ''}`;
+        return item;
+      });
+      addTimelineSection('Activity', logs, (activity) => {
+        const item = document.createElement('li');
+        item.className = 'list-group-item';
+        const summary = document.createElement('strong');
+        summary.textContent = String(activity.actionTaken || '');
+        const timestamp = document.createElement('span');
+        timestamp.className = 'text-muted';
+        timestamp.textContent = new Date(activity.timestamp).toLocaleString();
+        item.append(summary, document.createTextNode(` (${activity.actorName || ''}, ${activity.role || ''})${activity.notes ? ` — ${activity.notes}` : ''}`), document.createElement('br'), timestamp);
+        return item;
+      });
 
       new bootstrap.Modal(el('detailModal')).show();
     } catch (err) {
@@ -529,35 +650,62 @@
     const res = await fetch(url, { headers: authHeaders() });
     const rows = await res.json();
     if (!res.ok) return showToast(rows.message || 'Failed to load officers', true);
-    el('officersTableBody').innerHTML = rows.map((o) => `
-      <tr>
-        <td>${escapeHtml(o.name)}</td>
-        <td>${escapeHtml(o.email)}</td>
-        <td>${escapeHtml(o.role)}</td>
-        <td>${escapeHtml(o.departmentType || '—')}</td>
-        <td>${escapeHtml(o.state || '')} / ${escapeHtml(o.district || '')}</td>
-        <td><button type="button" class="btn btn-sm btn-outline-primary" onclick="window.__dash.viewOfficer('${o._id}')">View</button></td>
-      </tr>`).join('') || '<tr><td colspan="6" class="text-muted">No officers</td></tr>';
+    const tbody = el('officersTableBody');
+    tbody.replaceChildren();
+    if (!rows.length) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 6;
+      cell.className = 'text-muted';
+      cell.textContent = 'No officers';
+      row.appendChild(cell);
+      tbody.appendChild(row);
+      return;
+    }
+    rows.forEach((officer) => {
+      const row = document.createElement('tr');
+      appendTextCell(row, officer.name);
+      appendTextCell(row, officer.email);
+      appendTextCell(row, officer.role);
+      appendTextCell(row, officer.departmentType || '—');
+      appendTextCell(row, `${officer.state || ''} / ${officer.district || ''}`);
+      const actionCell = document.createElement('td');
+      const viewButton = document.createElement('button');
+      viewButton.type = 'button';
+      viewButton.className = 'btn btn-sm btn-outline-primary';
+      viewButton.textContent = 'View';
+      viewButton.addEventListener('click', () => viewOfficer(String(officer._id ?? '')));
+      actionCell.appendChild(viewButton);
+      row.appendChild(actionCell);
+      tbody.appendChild(row);
+    });
   }
 
   async function viewOfficer(id) {
     const res = await fetch('/api/auth/officers/' + id, { headers: authHeaders() });
     const o = await res.json();
     if (!res.ok) return showToast(o.message || 'Failed', true);
-    el('officerDetailBody').innerHTML = `
-      <p><strong>Name:</strong> ${escapeHtml(o.name)}</p>
-      <p><strong>Email:</strong> ${escapeHtml(o.email)}</p>
-      <p><strong>User ID:</strong> ${escapeHtml(o.username || '—')}</p>
-      <p><strong>Role:</strong> ${escapeHtml(o.role)}</p>
-      <p><strong>Department type:</strong> ${escapeHtml(o.departmentType || '—')}</p>
-      <p><strong>Department:</strong> ${escapeHtml(o.department || '—')}</p>
-      <p><strong>State / District:</strong> ${escapeHtml(o.state || '')} / ${escapeHtml(o.district || '')}</p>
-      <p><strong>Mobile:</strong> ${escapeHtml(o.mobile || '—')}</p>
-      <p><strong>Address:</strong> ${escapeHtml(o.address || '—')}</p>
-      <p><strong>Created by:</strong> ${escapeHtml(o.createdByName || '—')}</p>
-      <p><strong>Assigned complaints:</strong> ${o.assignedComplaints ?? 0}</p>
-      <p><strong>Active:</strong> ${o.isActive !== false ? 'Yes' : 'No'}</p>
-    `;
+    const details = el('officerDetailBody');
+    details.replaceChildren();
+    const addDetail = (label, value) => {
+      const paragraph = document.createElement('p');
+      const strong = document.createElement('strong');
+      strong.textContent = `${label}: `;
+      paragraph.append(strong, document.createTextNode(String(value ?? '')));
+      details.appendChild(paragraph);
+    };
+    addDetail('Name', o.name);
+    addDetail('Email', o.email);
+    addDetail('User ID', o.username || '—');
+    addDetail('Role', o.role);
+    addDetail('Department type', o.departmentType || '—');
+    addDetail('Department', o.department || '—');
+    addDetail('State / District', `${o.state || ''} / ${o.district || ''}`);
+    addDetail('Mobile', o.mobile || '—');
+    addDetail('Address', o.address || '—');
+    addDetail('Created by', o.createdByName || '—');
+    addDetail('Assigned complaints', o.assignedComplaints ?? 0);
+    addDetail('Active', o.isActive !== false ? 'Yes' : 'No');
     new bootstrap.Modal(el('officerDetailModal')).show();
   }
 
@@ -601,7 +749,12 @@
     } else if (myRole === 'pwd') {
       opts = [['contractor', 'Contractor']];
     }
-    sel.innerHTML = opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+    sel.replaceChildren(...opts.map(([value, label]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      return option;
+    }));
   }
 
   /* Wire modals */

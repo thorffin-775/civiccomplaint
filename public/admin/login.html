@@ -44,17 +44,6 @@
           <input id="password" type="password" class="form-control" placeholder="Password" required>
         </div>
       </div>
-      <div class="mb-3">
-        <label class="form-label fw-semibold">Officer role</label>
-        <select id="roleHint" class="form-select">
-          <option value="admin">Admin</option>
-          <option value="pwd">PWD</option>
-          <option value="municipal">Municipal Corporation</option>
-          <option value="contractor">Contractor</option>
-          <option value="revenue">Revenue Office</option>
-        </select>
-      </div>
-
       <button class="btn btn-primary w-100 py-2" type="submit">
         <i class="bi bi-box-arrow-in-right"></i> Sign in
       </button>
@@ -73,7 +62,6 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   const password = document.getElementById('password').value;
   const msg = document.getElementById('msg');
   const submitBtn = e.target.querySelector('button[type="submit"]');
-  const roleHint = document.getElementById('roleHint').value;
 
   submitBtn.disabled = true;
   submitBtn.innerHTML = '<i class="bi bi-arrow-clockwise ss-spin"></i> Signing in...';
@@ -85,10 +73,10 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   `;
 
   try {
-    const res = await fetch('/api/auth/login/unlimited', {
+    const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type':'application/json' },
-      body: JSON.stringify({ email, password, roleHint })
+      body: JSON.stringify({ email, password })
     });
     const j = await res.json();
 
@@ -101,7 +89,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     `;
 
     localStorage.setItem('pt_token', j.token);
-    localStorage.setItem('pt_role', (j.admin && j.admin.role) || roleHint || 'admin');
+    localStorage.setItem('pt_role', (j.admin && j.admin.role) || 'admin');
     setTimeout(() => {
       window.location = '/admin/dashboard';
     }, 1000);
@@ -119,17 +107,16 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 });
 
 function handleGoogleOfficerLogin(response) {
-  const roleHint = document.getElementById('roleHint').value;
   fetch('/api/auth/google', {
     method: 'POST',
     headers: { 'Content-Type':'application/json' },
-    body: JSON.stringify({ idToken: response.credential, roleHint })
+    body: JSON.stringify({ idToken: response.credential })
   })
     .then(res => res.json().then((data) => ({ ok: res.ok, data })))
     .then(({ ok, data }) => {
       if (!ok) throw new Error(data.message || 'Google login failed');
       localStorage.setItem('pt_token', data.token);
-      localStorage.setItem('pt_role', (data.admin && data.admin.role) || document.getElementById('roleHint').value || 'admin');
+      localStorage.setItem('pt_role', (data.admin && data.admin.role) || 'admin');
       window.location = '/admin/dashboard';
     })
     .catch(err => {

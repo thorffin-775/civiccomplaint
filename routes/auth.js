@@ -49,17 +49,20 @@ const signOfficerToken = (user) => jwt.sign(
   { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
 );
 
-// POST /api/auth/register  -> optional, keep protected if used. For initial setup you can call once.
-router.post('/register', async (req, res) => {
+// Admin account creation is available only to an existing authenticated admin.
+router.post('/register', authenticate, requireRoles('admin'), async (req, res) => {
   try {
     const { email, password, name } = req.body;
-    if (!email || !password) return res.status(400).json({ message: 'Email and password required' });
-    const exists = await Admin.findOne({ email });
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
+      return res.status(400).json({ message: 'Email and password required' });
+    }
+    const normalized = email.toLowerCase().trim();
+    const exists = await Admin.findOne({ email: normalized });
     if (exists) return res.status(400).json({ message: 'Admin exists' });
     const hash = await bcrypt.hash(password, 10);
-    const admin = new Admin({ email, passwordHash: hash, name });
+    const admin = new Admin({ email: normalized, passwordHash: hash, name });
     await admin.save();
-    res.json({ message: 'Admin created' });
+    res.status(201).json({ message: 'Admin created' });
   } catch (err) {
     res.status(500).json({ message: 'Error', error: err.message });
   }
@@ -69,10 +72,14 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-    const normalized = (email || '').toLowerCase().trim();
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(401).json({ message: 'Invalid credentials' });
+    }
+    const normalized = email.toLowerCase().trim();
     let user = await User.findOne({ email: normalized });
     if (user && ['admin', 'pwd', 'municipal', 'contractor', 'revenue'].includes(user.role)) {
-      const ok = await bcrypt.compare(password, user.passwordHash || '');
+      if (user.isActive === false) return res.status(403).json({ message: 'Account is inactive' });
+      const ok = user.passwordHash ? await bcrypt.compare(password, user.passwordHash) : false;
       if (!ok) return res.status(401).json({ message: 'Invalid credentials' });
       const token = signOfficerToken(user);
       return res.json({ token, admin: { email: user.email, name: user.name, role: user.role } });
@@ -80,6 +87,7 @@ router.post('/login', async (req, res) => {
 
     const admin = await Admin.findOne({ email: normalized });
     if (!admin) return res.status(401).json({ message: 'Invalid credentials' });
+    if (admin.isActive === false) return res.status(403).json({ message: 'Account is inactive' });
     const ok = await bcrypt.compare(password, admin.passwordHash);
     if (!ok) return res.status(401).json({ message: 'Invalid credentials' });
     const token = jwt.sign({ id: admin._id, entity: 'admin', role: 'admin' }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' });
@@ -89,35 +97,9 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// POST /api/auth/login/unlimited - for unlimited access
-router.post('/login/unlimited', async (req, res) => {
-  try {
-    const { email, password, roleHint } = req.body;
-    const normalized = (email || '').toLowerCase().trim();
-    const officer = await User.findOne({ email: normalized, role: { $in: ['admin', 'pwd', 'municipal', 'contractor', 'revenue'] } });
-    if (officer) {
-      const effectiveRole = ['admin', 'pwd', 'municipal', 'contractor', 'revenue'].includes(roleHint)
-        ? roleHint
-        : officer.role;
-      const token = jwt.sign(
-        { id: officer._id, entity: 'user', role: effectiveRole },
-        process.env.JWT_SECRET,
-        { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
-      );
-      return res.json({ token, admin: { email: officer.email, name: officer.name, role: effectiveRole } });
-    }
-    const admin = await Admin.findOne({ email: normalized });
-    if (!admin) return res.status(401).json({ message: 'Admin not found' });
-    const token = jwt.sign({ id: admin._id, entity: 'admin', role: 'admin' }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' });
-    res.json({ token, admin: { email: admin.email, name: admin.name, role: 'admin' } });
-  } catch (err) {
-    res.status(500).json({ message: 'Error', error: err.message });
-  }
-});
-
 router.post('/google', async (req, res) => {
   try {
-    const { idToken, roleHint } = req.body;
+    const { idToken } = req.body;
     if (!idToken) return res.status(400).json({ message: 'Missing Google ID token' });
     const ticket = await googleClient.verifyIdToken({ idToken, audience: process.env.GOOGLE_CLIENT_ID });
     const payload = ticket.getPayload();
@@ -125,21 +107,20 @@ router.post('/google', async (req, res) => {
     if (!email || email !== OFFICER_EMAIL) {
       return res.status(403).json({ message: 'Unauthorized Google account for officer login' });
     }
-    const role = ['admin', 'pwd', 'municipal', 'contractor', 'revenue'].includes(roleHint) ? roleHint : 'admin';
     let user = await User.findOne({ email });
     if (!user) {
       user = new User({
         email,
         name: payload.name || 'Officer',
-        role,
+        role: 'admin',
         department: 'Government',
         district: 'Faridabad',
         state: 'Haryana',
         googleId: payload.sub
       });
     } else {
+      if (user.isActive === false) return res.status(403).json({ message: 'Account is inactive' });
       user.googleId = payload.sub;
-      user.role = role;
     }
     await user.save();
     const token = signOfficerToken(user);

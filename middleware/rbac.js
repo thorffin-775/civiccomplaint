@@ -22,7 +22,7 @@ const authenticate = async (req, res, next) => {
 
     if (decoded.entity === 'admin') {
       const admin = await Admin.findById(decoded.id);
-      if (admin) {
+      if (admin && admin.isActive !== false) {
         principal = { _id: admin._id, email: admin.email, name: admin.name || 'Admin', role: 'admin' };
       }
     } else {
@@ -35,10 +35,9 @@ const authenticate = async (req, res, next) => {
     if (!principal) return res.status(401).json({ message: 'Invalid token' });
     req.actor = principal;
     req.user = principal;
-    let inferred = principal.role;
-    if (!inferred && decoded.entity === 'admin') inferred = 'admin';
-    /** Session role from JWT (e.g. role hint at login) overrides stored role for this request */
-    req.role = (decoded.role && String(decoded.role)) || inferred || 'user';
+    // JWT role claims can outlive account role changes (and older tokens may contain
+    // client-selected roles). Authorization always uses the current database role.
+    req.role = principal.role || (decoded.entity === 'admin' ? 'admin' : 'user');
     next();
   } catch (err) {
     res.status(401).json({ message: 'Unauthorized', error: err.message });

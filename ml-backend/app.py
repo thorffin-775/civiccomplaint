@@ -1,14 +1,12 @@
 import os
 import sqlite3
+import warnings
 from datetime import datetime
-from io import BytesIO
-from urllib.parse import urlparse
-from urllib.request import urlopen
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from flask import Flask, request
-from flask_cors import CORS
+from flask import Flask, jsonify, request
 from tensorflow.lite.python.interpreter import Interpreter
 
 
@@ -16,12 +14,19 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.environ.get("POTHOLE_TFLITE_MODEL", os.path.join(BASE_DIR, "models", "pothole.tflite"))
 DB_PATH = os.environ.get("ML_SQLITE_PATH", os.path.join(BASE_DIR, "ml_logs.db"))
 THRESHOLD = float(os.environ.get("ML_THRESHOLD", "0.5"))
+UPLOADS_DIR = Path(os.environ.get(
+    "ML_UPLOADS_DIR", os.path.join(BASE_DIR, "..", "public", "uploads")
+)).resolve()
+MAX_REQUEST_BYTES = 8192
+MAX_IMAGE_PIXELS = 25_000_000
 
 # Label order: index 0 => no-pothole, index 1 => pothole
 POTHOLE_INDEX = 1
 
 app = Flask(__name__)
-CORS(app, resources={r"/*": {"origins": "*"}})
+app.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_BYTES
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+warnings.simplefilter("error", Image.DecompressionBombWarning)
 
 _interpreter = None
 _input_details = None
@@ -73,16 +78,32 @@ def load_model() -> None:
     _output_details = _interpreter.get_output_details()
 
 
-def _read_image(image_path: str | None, image_file_url: str | None) -> Image.Image:
-    if image_path and os.path.exists(image_path):
-        return Image.open(image_path)
-    if image_file_url:
-        parsed = urlparse(image_file_url)
-        if parsed.scheme in ("file", "http", "https"):
-            with urlopen(image_file_url, timeout=20) as response:
-                data = response.read()
-            return Image.open(BytesIO(data))
-    raise FileNotFoundError("Could not open image using image_path or image_file_url")
+def _read_image(image_path: str | None) -> Image.Image:
+    if not isinstance(image_path, str) or not image_path or len(image_path) > 4096:
+        raise ValueError("A valid image_path is required")
+
+    path = Path(image_path)
+    if not path.is_absolute():
+        raise ValueError("Image path must be absolute")
+
+    try:
+        resolved_path = path.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise FileNotFoundError("Image file was not found") from exc
+
+    try:
+        resolved_path.relative_to(UPLOADS_DIR)
+    except ValueError as exc:
+        raise PermissionError("Image path is outside the upload directory") from exc
+
+    if not resolved_path.is_file():
+        raise FileNotFoundError("Image file was not found")
+
+    with Image.open(resolved_path) as image:
+        if image.width * image.height > MAX_IMAGE_PIXELS:
+            raise ValueError("Image dimensions exceed the supported limit")
+        image.load()
+        return image.copy()
 
 
 def preprocess(image: Image.Image) -> np.ndarray:
@@ -132,17 +153,20 @@ def health():
 @app.route("/detect", methods=["POST"])
 def detect():
     payload = request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        return {"message": "JSON request body must be an object"}, 400
     image_path = payload.get("image_path")
-    image_file_url = payload.get("image_file_url")
-    if not image_path and not image_file_url:
-        return {"message": "image_path or image_file_url is required"}, 400
+    if payload.get("image_file_url"):
+        return {"message": "image_file_url is not supported"}, 400
+    if not image_path:
+        return {"message": "image_path is required"}, 400
 
     try:
-        image = _read_image(image_path, image_file_url)
+        image = _read_image(image_path)
         tensor = preprocess(image)
         no_pothole_score, pothole_score = infer_scores(tensor)
         is_pothole = pothole_score >= THRESHOLD
-        log_prediction(image_path or image_file_url or "", no_pothole_score, pothole_score, is_pothole)
+        log_prediction(image_path, no_pothole_score, pothole_score, is_pothole)
 
         if is_pothole:
             message = "Pothole detected"
@@ -158,11 +182,29 @@ def detect():
             },
             "threshold": THRESHOLD,
         }
-    except Exception as exc:
-        return {"message": str(exc)}, 500
+    except (
+        FileNotFoundError,
+        PermissionError,
+        ValueError,
+        Image.UnidentifiedImageError,
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
+    ):
+        return {"message": "Invalid or inaccessible image"}, 400
+    except Exception:
+        app.logger.exception("ML image detection failed")
+        return {"message": "Image detection failed"}, 500
+
+
+@app.errorhandler(413)
+def request_too_large(_error):
+    return jsonify({"message": "Request body exceeds the size limit"}), 413
 
 
 if __name__ == "__main__":
     init_db()
     load_model()
-    app.run(host="0.0.0.0", port=5001, debug=True)
+    host = os.environ.get("ML_HOST", "127.0.0.1")
+    port = int(os.environ.get("ML_PORT", "5001"))
+    debug = os.environ.get("ML_DEBUG", "false").strip().lower() in {"1", "true", "yes"}
+    app.run(host=host, port=port, debug=debug)
