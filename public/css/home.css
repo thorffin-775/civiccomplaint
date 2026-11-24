@@ -1,5 +1,5 @@
 /**
- * Sadak Suchna — Landing page design system
+ * CiviTrack — Civic complaint portal design system
  * Government / smart-city portal aesthetic (original — not a copy of any site)
  */
 
@@ -386,12 +386,34 @@ body.ss-landing {
   z-index: 1;
 }
 
+.ss-step-label {
+  display: block;
+}
+
+.ss-step-label .badge {
+  margin-bottom: .5rem;
+}
+
 @media (min-width: 768px) {
+  .ss-step { padding-left: 0; }
+
   .ss-step-dot {
-    left: 50%;
-    transform: translateX(-50%);
+    position: static;
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    border: 0;
+    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.16);
   }
-  .ss-step:nth-child(odd) .ss-step-dot { margin-left: 0; }
+
+  .ss-step-label {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .5rem;
+  }
+
+  .ss-step-label .badge { margin-bottom: 0; }
 }
 
 .ss-step-card {
@@ -981,4 +1003,65 @@ body.ss-report-page .form-control:focus,
 body.ss-report-page .form-select:focus {
   border-color: var(--ss-indigo-light);
   box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.2);
+}
+
+.civitrack-wordmark {
+  display: block;
+  width: auto;
+  height: 42px;
+  max-width: 190px;
+  object-fit: contain;
+}
+
+.civitrack-report-wordmark {
+  display: block;
+  width: min(100%, 310px);
+  height: auto;
+  margin: 0 auto;
+}
+
+.civitrack-login-wordmark {
+  display: block;
+  width: min(100%, 250px);
+  height: auto;
+  margin: 0 auto;
+}
+
+.civitrack-sidebar-brand {
+  display: block;
+  margin: 0 auto 1.25rem;
+  padding: .5rem;
+  border-radius: .75rem;
+  background: #fff;
+}
+
+.civitrack-sidebar-brand img {
+  display: block;
+  width: 100%;
+  max-height: 58px;
+  object-fit: contain;
+}
+
+.civitrack-mark-tile {
+  width: 40px;
+  height: 40px;
+  padding: 2px;
+  border-radius: .5rem;
+  background: #fff;
+  object-fit: contain;
+}
+
+[data-theme="dark"] .civitrack-wordmark,
+[data-theme="dark"] .civitrack-report-wordmark,
+[data-theme="dark"] .civitrack-login-wordmark {
+  padding: 4px 6px;
+  border-radius: .5rem;
+  background: #fff;
+}
+
+@media (max-width: 575.98px) {
+  .civitrack-wordmark {
+    height: 36px;
+    max-width: 160px;
+  }
 }

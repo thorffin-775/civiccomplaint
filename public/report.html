@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Report a complaint — Sadak Suchna</title>
+  <title>Report a Complaint — CiviTrack</title>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,7 +12,8 @@
   <link href="/public/css/home.css" rel="stylesheet">
   <link href="/public/styles.css" rel="stylesheet">
   <link href="/public/css/chatbot.css" rel="stylesheet">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕳️</text></svg>">
+  <link rel="icon" type="image/png" sizes="512x512" href="/public/assets/civitrack-icon.png">
+  <link rel="apple-touch-icon" href="/public/assets/civitrack-icon.png">
   <script>
     if (localStorage.getItem('ss_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
   </script>
@@ -137,18 +138,13 @@
   </style>
 </head>
 <body class="ss-portal ss-report-page">
-  <a href="/admin/login" class="admin-link">
-    <i class="bi bi-gear-fill"></i> Admin
-  </a>
-  
   <div class="container">
     <div class="hero-section ss-fade-in-up">
       <h1 class="title">
-        <i class="bi bi-exclamation-triangle-fill"></i>
-        Sadak Suchna
+        <img class="civitrack-report-wordmark" src="/public/assets/civitrack-logo.png" alt="CiviTrack — Every Issue. Every Location. Every Action.">
       </h1>
       <p class="subtitle">
-        Help make our roads safer by reporting potholes and road damage in your area
+        Help build safer infrastructure by reporting potholes and road damage in your area
       </p>
       
       <div class="form-card hover-lift">
@@ -537,7 +533,7 @@ document.getElementById('reportForm').addEventListener('submit', async (e) => {
           <strong>Report submitted successfully!</strong><br>
           ${complaintInfo}
           ${detectionInfo}
-          <small class="text-muted">Thank you for helping improve our roads. We'll review your report soon.</small>
+          <small class="text-muted">Thank you for helping improve our infrastructure. We'll review your report soon.</small>
           ${json.complaintId ? '<br><small class="text-info">You can track this complaint from your dashboard anytime.</small>' : ''}
           ${dashBtn}
         </div>

@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Sadak Suchna — Smart Road Complaint &amp; Citizen Portal</title>
+  <title>CiviTrack — AI-Powered Civic Complaint and Infrastructure Monitoring Platform</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Sadak Suchna: report potholes and road issues, track complaints, and connect with officers for faster resolution.">
+  <meta name="description" content="AI-Powered Civic Complaint and Infrastructure Monitoring Platform">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
@@ -12,7 +12,8 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="/public/css/home.css" rel="stylesheet">
   <link href="/public/css/chatbot.css" rel="stylesheet">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛣️</text></svg>">
+  <link rel="icon" type="image/png" sizes="512x512" href="/public/assets/civitrack-icon.png">
+  <link rel="apple-touch-icon" href="/public/assets/civitrack-icon.png">
 </head>
 <body class="ss-landing">
   <div class="ss-scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -22,10 +23,7 @@
   <header class="ss-navbar" id="siteNav" role="banner">
     <nav class="navbar navbar-expand-lg container py-2" aria-label="Primary">
       <a class="navbar-brand d-flex align-items-center gap-2" href="/">
-        <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary text-white" style="width:40px;height:40px;" aria-hidden="true">
-          <i class="bi bi-sign-turn-right-fill fs-5"></i>
-        </span>
-        <span>Sadak Suchna</span>
+        <img class="civitrack-wordmark" src="/public/assets/civitrack-logo.png" alt="CiviTrack — Every Issue. Every Location. Every Action.">
       </a>
       <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navMain" aria-controls="navMain" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
@@ -79,11 +77,10 @@
               Citizen-first · Smart governance
             </div>
             <h1 id="heroTitle" class="ss-hero-title display-font">
-              Building <span>Safer Roads</span> Together
+              Building <span>Safer Infrastructure</span> Together
             </h1>
-            <p class="ss-hero-lead">
-              Sadak Suchna is your digital window to report road hazards, track resolution, and work with public works teams—transparently and in real time.
-            </p>
+            <p class="ss-hero-lead">AI-Powered Civic Complaint and Infrastructure Monitoring Platform</p>
+            <p class="small fw-semibold text-primary mt-2 mb-0">Every Issue. Every Location. Every Action.</p>
             <div class="d-flex flex-wrap gap-3 mt-4">
               <a href="/report" class="btn ss-btn-primary btn-lg px-4">
                 <i class="bi bi-camera-fill me-2" aria-hidden="true"></i>Report a complaint
@@ -186,41 +183,36 @@
         <p class="ss-section-sub text-center mx-auto ss-reveal">From your phone to the field—a clear, five-step journey.</p>
         <div class="ss-timeline pt-2">
           <div class="ss-step ss-reveal">
-            <span class="ss-step-dot" aria-hidden="true"></span>
             <div class="ss-step-card">
-              <span class="badge bg-primary mb-2">Step 1</span>
+              <div class="ss-step-label"><span class="ss-step-dot" aria-hidden="true"></span><span class="badge bg-primary">Step 1</span></div>
               <h3 class="h5 fw-bold">Submit &amp; upload</h3>
               <p class="text-muted small mb-0">Describe the issue, attach a photo, and pin the location on the map.</p>
             </div>
           </div>
           <div class="ss-step ss-reveal">
-            <span class="ss-step-dot" aria-hidden="true"></span>
             <div class="ss-step-card">
-              <span class="badge bg-info text-dark mb-2">Step 2</span>
+              <div class="ss-step-label"><span class="ss-step-dot" aria-hidden="true"></span><span class="badge bg-info text-dark">Step 2</span></div>
               <h3 class="h5 fw-bold">Verification</h3>
               <p class="text-muted small mb-0">Automated checks (where enabled) help validate pothole reports before routing.</p>
             </div>
           </div>
           <div class="ss-step ss-reveal">
-            <span class="ss-step-dot" aria-hidden="true"></span>
             <div class="ss-step-card">
-              <span class="badge bg-secondary mb-2">Step 3</span>
+              <div class="ss-step-label"><span class="ss-step-dot" aria-hidden="true"></span><span class="badge bg-secondary">Step 3</span></div>
               <h3 class="h5 fw-bold">Officer assignment</h3>
               <p class="text-muted small mb-0">Complaints reach the right department and officer queue for triage and action.</p>
             </div>
           </div>
           <div class="ss-step ss-reveal">
-            <span class="ss-step-dot" aria-hidden="true"></span>
             <div class="ss-step-card">
-              <span class="badge bg-warning text-dark mb-2">Step 4</span>
+              <div class="ss-step-label"><span class="ss-step-dot" aria-hidden="true"></span><span class="badge bg-warning text-dark">Step 4</span></div>
               <h3 class="h5 fw-bold">Field action</h3>
               <p class="text-muted small mb-0">Teams and contractors update status, add notes, and mark work in progress or complete.</p>
             </div>
           </div>
           <div class="ss-step ss-reveal">
-            <span class="ss-step-dot" aria-hidden="true"></span>
             <div class="ss-step-card">
-              <span class="badge bg-success mb-2">Step 5</span>
+              <div class="ss-step-label"><span class="ss-step-dot" aria-hidden="true"></span><span class="badge bg-success">Step 5</span></div>
               <h3 class="h5 fw-bold">Resolved &amp; visible</h3>
               <p class="text-muted small mb-0">You receive resolution updates and can always revisit history from your dashboard.</p>
             </div>
@@ -233,7 +225,7 @@
     <section class="ss-section bg-white" aria-labelledby="statsTitle">
       <div class="container">
         <h2 id="statsTitle" class="ss-section-title text-center ss-reveal">Impact at a glance</h2>
-        <p class="ss-section-sub text-center mx-auto ss-reveal">Live totals from the Sadak Suchna database (refreshed when you load this page).</p>
+        <p class="ss-section-sub text-center mx-auto ss-reveal">Live complaint totals, refreshed when you load this page.</p>
         <div class="row g-4 justify-content-center">
           <div class="col-6 col-md-3 ss-reveal">
             <div class="ss-stat-card">
@@ -349,7 +341,7 @@
     <section class="ss-section" id="about" aria-labelledby="aboutTitle" style="background:var(--ss-cream);">
       <div class="container">
         <h2 id="aboutTitle" class="ss-section-title ss-reveal">Mission &amp; citizen impact</h2>
-        <p class="ss-section-sub ss-reveal">Sadak Suchna is designed as a bridge between residents and road maintenance teams—transparent, inclusive, and safety-first.</p>
+        <p class="ss-section-sub ss-reveal">CiviTrack connects residents and road maintenance teams through transparent, inclusive, safety-first public service.</p>
         <div class="row g-4">
           <div class="col-md-6 ss-reveal">
             <div class="d-flex gap-3">
@@ -467,7 +459,7 @@
             <h2 id="contactTitle" class="ss-section-title">Contact &amp; support</h2>
             <p class="text-muted">For portal feedback, partnerships, or technical support, reach out through the channels your administration publishes.</p>
             <ul class="list-unstyled small text-muted mb-0">
-              <li class="mb-2"><i class="bi bi-envelope me-2 text-primary" aria-hidden="true"></i><a href="mailto:support@sadaksuchna.local">support@sadaksuchna.local</a></li>
+              <li class="mb-2"><i class="bi bi-envelope me-2 text-primary" aria-hidden="true"></i><a href="mailto:support@civitrack.in">support@civitrack.in</a></li>
               <li class="mb-2"><i class="bi bi-telephone me-2 text-primary" aria-hidden="true"></i>Helpline: +919898989898</li>
               <li><i class="bi bi-clock me-2 text-primary" aria-hidden="true"></i>Response hours: weekdays, 10:00–17:00</li>
             </ul>
@@ -482,10 +474,11 @@
       <div class="row g-4">
         <div class="col-md-4">
           <div class="d-flex align-items-center gap-2 text-white mb-3">
-            <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary" style="width:40px;height:40px;"><i class="bi bi-sign-turn-right-fill"></i></span>
-            <span class="fw-bold fs-5">Sadak Suchna</span>
+            <img class="civitrack-mark-tile" src="/public/assets/civitrack-icon.png" alt="">
+            <span class="fw-bold fs-5">CiviTrack</span>
           </div>
-          <p class="small mb-0">A modern citizen portal for road complaints, tracking, and transparent public works coordination.</p>
+          <p class="small mb-2">AI-Powered Civic Complaint and Infrastructure Monitoring Platform</p>
+          <p class="small mb-0">Every Issue. Every Location. Every Action.</p>
         </div>
         <div class="col-6 col-md-4">
           <h3 class="text-white h6 fw-bold mb-3">Quick links</h3>
@@ -505,7 +498,7 @@
             <a href="#" class="btn btn-outline-light btn-sm rounded-circle" style="width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
             <a href="#" class="btn btn-outline-light btn-sm rounded-circle" style="width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
           </div>
-          <p class="small mb-0">&copy; <span id="yearCopy"></span> Sadak Suchna. All rights reserved.</p>
+          <p class="small mb-0">&copy; <span id="yearCopy"></span> CiviTrack. All rights reserved.</p>
         </div>
       </div>
     </div>

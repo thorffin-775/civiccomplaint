@@ -1,5 +1,5 @@
 /**
- * SadakSuchna Sahayak - Gemini AI Chatbot Client
+ * CiviTrack Assistant - Gemini AI Chatbot Client
  */
 (function () {
   // Prevent duplicate initialization
@@ -12,7 +12,7 @@
   function initChatbotUI() {
     const launcher = document.createElement('div');
     launcher.id = 'ss-chat-launcher';
-    launcher.setAttribute('title', 'SadakSuchna Sahayak AI');
+    launcher.setAttribute('title', 'CiviTrack Assistant');
     launcher.innerHTML = `
       <div class="ss-launcher-pulse"></div>
       <i class="bi bi-robot" style="font-size: 26px;"></i>
@@ -28,10 +28,10 @@
             <i class="bi bi-signpost-split-fill"></i>
           </div>
           <div>
-            <div class="ss-chat-title">SadakSuchna Sahayak</div>
+            <div class="ss-chat-title">CiviTrack Assistant</div>
             <div class="ss-chat-status">
               <span class="ss-chat-status-dot"></span>
-              <span>Gemini AI • Haryana Roads</span>
+              <span>Gemini AI</span>
             </div>
           </div>
         </div>
@@ -50,7 +50,7 @@
       <div class="ss-chat-body" id="ss-chat-messages">
         <div class="ss-msg-row bot">
           <div class="ss-msg-bubble">
-            <strong>नमस्ते! I am SadakSuchna Sahayak 🛣️</strong>
+            <strong>नमस्ते! I am the CiviTrack Assistant 🛣️</strong>
             <p style="margin-top:4px;">I can help you check live complaint status, view district road statistics, track your submissions, or answer civic road questions in <strong>English, Hindi (हिंदी), or Hinglish</strong>.</p>
             <p style="margin-bottom:0; font-size:11px; opacity:0.8;">💡 Tip: Type your complaint ID (e.g. <code>SS-12345</code>) to track it instantly!</p>
           </div>
