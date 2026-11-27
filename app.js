@@ -11,7 +11,7 @@ const userAuthRoutes = require('./routes/user-auth');
 const reportRoutes = require('./routes/reports');
 const publicRoutes = require('./routes/public');
 const chatbotRoutes = require('./routes/chatbot');
-const { seedDefaultAccounts } = require('./utils/seed-default-accounts');
+const { migrateLegacyStaffRoles } = require('./utils/migrate-staff-roles');
 
 const app = express();
 app.use(morgan('dev'));
@@ -33,6 +33,7 @@ app.use('/api/chatbot', chatbotRoutes);
 // Serve frontend pages
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 app.get('/report', (req, res) => res.sendFile(path.join(__dirname, 'public', 'report.html')));
+app.get('/ml-demo', (req, res) => res.sendFile(path.join(__dirname, 'public', 'ml-demo.html')));
 app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
 app.get('/admin/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin', 'login.html')));
 app.get('/admin/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin', 'dashboard.html')));
@@ -51,10 +52,10 @@ const PORT = process.env.PORT || 5000;
 mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/pothole_updated', { useNewUrlParser: true, useUnifiedTopology: true })
   .then(()=> {
     console.log('MongoDB connected');
-    return seedDefaultAccounts();
+    return migrateLegacyStaffRoles();
   })
   .then(() => {
-    console.log('Default accounts seed check completed');
+    console.log('Staff role migration completed');
     app.listen(PORT, ()=> console.log('Server listening on', PORT));
   })
   .catch(err => {

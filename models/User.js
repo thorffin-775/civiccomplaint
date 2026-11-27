@@ -11,13 +11,13 @@ const userSchema = new mongoose.Schema({
   address: { type: String, default: '' },
   role: {
     type: String,
-    enum: ['user', 'admin', 'pwd', 'municipal', 'contractor', 'revenue'],
+    enum: ['user', 'admin', 'municipal_admin', 'xen_se', 'ae_sdo', 'je', 'contractor'],
     default: 'user'
   },
-  /** PWD State | PWD District | Municipal | Revenue | Contractor — used for hierarchy & visibility */
+  /** Staff role and municipal engineering level; citizens use an empty value. */
   departmentType: {
     type: String,
-    enum: ['', 'pwd_state', 'pwd_district', 'municipal', 'revenue', 'contractor'],
+    enum: ['', 'municipal_admin', 'xen_se', 'ae_sdo', 'je', 'contractor'],
     default: ''
   },
   department: { type: String, default: '' },

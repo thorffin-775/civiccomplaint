@@ -5,10 +5,11 @@ const Admin = require('../models/Admin');
 const ROLE_LABELS = {
   user: 'User',
   admin: 'Admin',
-  pwd: 'Public Works Department',
-  municipal: 'Municipal Corporation',
-  contractor: 'Contractor',
-  revenue: 'Revenue Office'
+  municipal_admin: 'Municipal Admin',
+  xen_se: 'XEN / SE',
+  ae_sdo: 'AE / SDO',
+  je: 'Junior Engineer (JE)',
+  contractor: 'Contractor'
 };
 
 const authenticate = async (req, res, next) => {

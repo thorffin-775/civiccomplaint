@@ -166,7 +166,8 @@ def detect():
         tensor = preprocess(image)
         no_pothole_score, pothole_score = infer_scores(tensor)
         is_pothole = pothole_score >= THRESHOLD
-        log_prediction(image_path, no_pothole_score, pothole_score, is_pothole)
+        if payload.get("log_prediction", True):
+            log_prediction(image_path, no_pothole_score, pothole_score, is_pothole)
 
         if is_pothole:
             message = "Pothole detected"

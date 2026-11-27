@@ -20,7 +20,7 @@ const reportSchema = new mongoose.Schema({
   mobile: { type: String, required: true },
   type: {
     type: String,
-    enum: ['pothole on road', 'manhole cover broken', 'water logging', 'sewage outflowing on road', 'other'],
+    enum: ['pothole on road', 'manhole cover broken', 'water logging', 'sewage outflowing on road', 'garbage', 'drainage', 'streetlights', 'damaged roads', 'other'],
     default: 'pothole on road'
   },
   description: { type: String },
@@ -52,7 +52,11 @@ const reportSchema = new mongoose.Schema({
       'Submitted',
       'Under Review',
       'Forwarded to PWD',
+      'Forwarded to XEN/SE',
+      'Forwarded to AE/SDO',
+      'Forwarded to JE',
       'Forwarded to Municipal Corporation',
+      'Forwarded to Municipal Admin',
       'Forwarded to Revenue Office',
       'Forwarded to Contractor',
       'In Progress',
@@ -65,7 +69,7 @@ const reportSchema = new mongoose.Schema({
   currentStatus: { type: String, default: 'Submitted' },
   /** Very High | High | Normal | Low (legacy values like "High" still accepted) */
   priority: { type: String, default: 'Normal' },
-  assignedPwd: { type: String, default: 'pwd_faridabad' },
+  assignedPwd: { type: String, default: 'engineering_faridabad' },
   assignedMunicipality: { type: String, default: 'municipal_faridabad' },
   assignedPwdOfficer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   assignedPwdOfficerName: { type: String, default: '' },

@@ -7,7 +7,7 @@ const User = require('../models/User');
 
 const router = express.Router();
 
-const OFFICER_ROLES = ['admin', 'pwd', 'municipal', 'contractor', 'revenue'];
+const OFFICER_ROLES = ['admin', 'municipal_admin', 'xen_se', 'ae_sdo', 'je', 'contractor'];
 
 router.get('/stats', async (req, res) => {
   try {

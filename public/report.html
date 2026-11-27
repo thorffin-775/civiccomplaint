@@ -109,6 +109,11 @@
       border-radius: 10px;
       margin-top: 0.75rem;
     }
+    .gps-camera .modal-content { border: 0; border-radius: 16px; overflow: hidden; }
+    .gps-camera .modal-header { background: #f8f9fc; }
+    .camera-stage { min-height: 220px; background: #17202b; border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
+    .camera-stage video, .camera-stage img { display: block; width: 100%; max-height: 60vh; object-fit: contain; }
+    @media (max-width: 576px) { .gps-camera .modal-dialog { margin: .5rem; } .gps-camera .modal-body { padding: 1rem; } }
     @keyframes fadeInUp {
       from {
         opacity: 0;
@@ -185,6 +190,10 @@
                 <option value="manhole cover broken">Manhole cover broken</option>
                 <option value="water logging">Water logging</option>
                 <option value="sewage outflowing on road">Sewage outflowing on road</option>
+                <option value="garbage">Garbage</option>
+                <option value="drainage">Drainage</option>
+                <option value="streetlights">Streetlights</option>
+                <option value="damaged roads">Damaged roads</option>
                 <option value="other">Other</option>
               </select>
             </div>
@@ -208,7 +217,7 @@
             <label class="form-label">Description</label>
             <div class="input-group">
               <span class="input-group-text"><i class="bi bi-chat-text-fill"></i></span>
-              <textarea name="description" id="description" class="form-control" rows="3" placeholder="Describe the pothole size, severity, and any safety concerns..."></textarea>
+              <textarea name="description" id="description" class="form-control" rows="3" placeholder="Describe your concerns..."></textarea>
             </div>
           </div>
           
@@ -223,14 +232,14 @@
           <div class="mb-3">
             <label class="form-label required">Photo Evidence</label>
             <div class="file-upload">
-              <input type="file" name="image" id="image" accept="image/png, image/jpeg" required>
-              <label for="image" class="file-upload-label">
+              <input type="file" name="image" id="image" accept="image/jpeg" hidden>
+              <button type="button" id="openCamera" class="file-upload-label w-100">
                 <i class="bi bi-camera-fill fs-4 text-muted"></i>
                 <div class="mt-2">
-                  <strong>Click to upload photo</strong>
-                  <div class="text-muted">JPG or PNG format, max 5MB</div>
+                  <strong>Open camera</strong>
+                  <div class="text-muted">Capture and confirm a image of issue</div>
                 </div>
-              </label>
+              </button>
             </div>
             <div id="imagePreview" class="mt-2"></div>
           </div>
@@ -243,11 +252,13 @@
               <div id="locStatus" class="flex-grow-1"></div>
             </div>
             <div id="map" aria-label="Select location on map"></div>
-            <small class="text-muted d-block mt-2">Click anywhere on map to set complaint location.</small>
+            <small class="text-muted d-block mt-2">Mark on the map to set location of area.</small>
           </div>
           
           <input type="hidden" name="lat" id="lat">
           <input type="hidden" name="lon" id="lon">
+          <input type="hidden" name="gpsAccuracy" id="gpsAccuracy">
+          <input type="hidden" name="capturedAt" id="capturedAt">
           
           <div class="d-grid">
             <button class="btn btn-primary btn-lg" type="submit">
@@ -261,47 +272,159 @@
     </div>
   </div>
 
+  <div class="modal fade gps-camera" id="gpsCameraModal" tabindex="-1" aria-labelledby="gpsCameraTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+      <div class="modal-header"><div><h5 class="modal-title fw-bold" id="gpsCameraTitle">GPS photo evidence</h5><div class="small text-muted">Location details will be added to the image.</div></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close camera"></button></div>
+      <div class="modal-body">
+        <div class="camera-stage"><video id="cameraVideo" autoplay playsinline aria-label="Live camera preview"></video><img id="cameraPhoto" alt="Captured photo preview" hidden></div>
+        <div id="cameraStatus" class="alert alert-info mt-3 mb-0" role="status">Getting your location…</div>
+        <div id="cameraError" class="alert alert-danger mt-3 mb-0" role="alert" hidden></div>
+      </div>
+      <div class="modal-footer justify-content-between"><div class="d-flex gap-2"><button type="button" class="btn btn-outline-secondary" id="retryCameraLocation"><i class="bi bi-geo-alt"></i> Retry location</button><button type="button" class="btn btn-outline-secondary" id="retryCameraAccess" hidden><i class="bi bi-camera"></i> Retry camera</button></div><div class="d-flex gap-2"><button type="button" class="btn btn-outline-primary" id="retakePhoto" hidden>Retake</button><button type="button" class="btn btn-primary" id="capturePhoto"><i class="bi bi-camera-fill"></i> Capture</button><button type="button" class="btn btn-success" id="confirmPhoto" hidden>Confirm photo</button></div></div>
+    </div></div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-// File upload preview
-document.getElementById('image').addEventListener('change', function(e) {
-  const file = e.target.files[0];
+// The submitted file is always produced by the GPS camera workflow.
+function showImagePreview(file) {
   const preview = document.getElementById('imagePreview');
-  const label = document.querySelector('.file-upload-label');
-  
   if (file) {
     const reader = new FileReader();
     reader.onload = function(e) {
       preview.innerHTML = `
         <div class="position-relative d-inline-block">
           <img src="${e.target.result}" class="img-thumbnail" style="max-width: 200px; max-height: 150px;">
-          <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0" onclick="clearImage()">
-            <i class="bi bi-x"></i>
-          </button>
-        </div>
-      `;
-      label.innerHTML = `
-        <i class="bi bi-check-circle-fill fs-4 text-success"></i>
-        <div class="mt-2">
-          <strong class="text-success">Photo uploaded</strong>
-          <div class="text-muted">Click to change photo</div>
         </div>
       `;
     };
     reader.readAsDataURL(file);
   }
-});
+}
 
 function clearImage() {
   document.getElementById('image').value = '';
   document.getElementById('imagePreview').innerHTML = '';
-  document.querySelector('.file-upload-label').innerHTML = `
-    <i class="bi bi-camera-fill fs-4 text-muted"></i>
-    <div class="mt-2">
-      <strong>Click to upload photo</strong>
-      <div class="text-muted">JPG or PNG format, max 5MB</div>
-    </div>
-  `;
 }
+
+const cameraModal = new bootstrap.Modal(document.getElementById('gpsCameraModal'));
+const cameraVideo = document.getElementById('cameraVideo');
+const cameraPhoto = document.getElementById('cameraPhoto');
+const cameraStatus = document.getElementById('cameraStatus');
+const cameraError = document.getElementById('cameraError');
+let cameraStream = null;
+let gpsReading = null;
+let capturedBlob = null;
+let cameraBusy = false;
+let cameraFailure = '';
+let capturedAtValue = '';
+let capturedGps = null;
+function stopCamera() { if (cameraStream) cameraStream.getTracks().forEach(track => track.stop()); cameraStream = null; cameraVideo.srcObject = null; }
+function cameraMessage(message, error = false) { cameraError.hidden = !error; cameraError.textContent = error ? message : ''; cameraStatus.hidden = error; if (!error) cameraStatus.textContent = message; }
+
+async function startCamera() {
+  stopCamera();
+  cameraFailure = '';
+  cameraMessage('Starting camera…');
+  document.getElementById('capturePhoto').disabled = true;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is unavailable in this browser. Open this page in a supported browser over HTTPS or localhost.');
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    cameraVideo.srcObject = cameraStream;
+    await cameraVideo.play();
+    document.getElementById('retryCameraAccess').hidden = true;
+    document.getElementById('capturePhoto').disabled = false;
+    cameraMessage(gpsReading ? gpsStatusText(gpsReading) : 'Camera ready. Getting your location…');
+  } catch (err) {
+    const msg = err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'
+      ? 'Camera permission was denied. Allow camera access in your browser or device settings, then retry.'
+      : err.name === 'NotFoundError' || err.name === 'OverconstrainedError'
+        ? 'No compatible camera was found on this device.'
+        : !navigator.mediaDevices?.getUserMedia
+          ? 'Camera access is unavailable here. Use a supported browser over HTTPS or localhost, then retry.'
+          : 'The camera could not start. Check browser permissions and retry.';
+    cameraFailure = msg;
+    stopCamera();
+    document.getElementById('retryCameraAccess').hidden = false;
+    cameraMessage(msg, true);
+  }
+}
+
+function gpsStatusText(position) {
+  const accuracy = Math.round(position.coords.accuracy);
+  return `Location ready · accuracy about ${accuracy} m${accuracy > 100 ? ' (low accuracy; retry for a better reading)' : ''}`;
+}
+function acquireCameraLocation() {
+  gpsReading = null;
+  cameraMessage('Getting your location…');
+  if (!navigator.geolocation) { cameraMessage('Location is not available in this browser. Enable location services and retry.', true); return; }
+  navigator.geolocation.getCurrentPosition(async (position) => {
+    gpsReading = position;
+    const { latitude, longitude } = position.coords;
+    setMapLocation(latitude, longitude);
+    let address = '';
+    if (window.google?.maps?.Geocoder) {
+      try {
+        const result = await new google.maps.Geocoder().geocode({ location: { lat: latitude, lng: longitude } });
+        address = result.results?.[0]?.formatted_address || '';
+      } catch (e) { console.warn('Reverse geocoding unavailable; coordinates will be used.', e); }
+    }
+    if (address) document.getElementById('landmark').value = address;
+    if (!cameraFailure) cameraMessage(`${gpsStatusText(position)}${address ? ' · Address found' : ' · Address unavailable; coordinates will be shown'}`);
+  }, (err) => {
+    const message = err.code === 1
+      ? 'Location permission was denied. Allow location access in browser settings, then retry; location is required to submit.'
+      : err.code === 2
+        ? 'Your current location could not be determined. Check device location services and retry.'
+        : 'Location took too long to respond. Move to an open area and retry.';
+    cameraMessage(message, true);
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+}
+
+document.getElementById('openCamera').addEventListener('click', () => { cameraPhoto.hidden = true; cameraVideo.hidden = false; capturedBlob = null; gpsReading = null; document.getElementById('capturePhoto').hidden = false; document.getElementById('retakePhoto').hidden = true; document.getElementById('confirmPhoto').hidden = true; cameraModal.show(); startCamera(); acquireCameraLocation(); });
+document.getElementById('retryCameraLocation').addEventListener('click', acquireCameraLocation);
+document.getElementById('retryCameraAccess').addEventListener('click', startCamera);
+document.getElementById('capturePhoto').addEventListener('click', async () => {
+  if (cameraBusy) return;
+  if (!gpsReading) { cameraMessage('A location is required. Get your location before capturing.', true); return; }
+  if (!cameraVideo.videoWidth || !cameraVideo.videoHeight) { cameraMessage('Camera preview is not ready. Retry camera access and capture again.', true); return; }
+  cameraBusy = true;
+  try {
+    const width = cameraVideo.videoWidth, height = cameraVideo.videoHeight;
+    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Image processing is unavailable.');
+    ctx.drawImage(cameraVideo, 0, 0, width, height);
+    const { latitude, longitude, accuracy } = gpsReading.coords;
+    capturedGps = { latitude, longitude, accuracy };
+    const timestamp = new Date().toISOString();
+    capturedAtValue = timestamp;
+    const watermarkLines = [document.getElementById('landmark').value.trim() || 'Address unavailable', `${latitude.toFixed(6)}, ${longitude.toFixed(6)}  ·  ±${Math.round(accuracy)} m`, new Date(timestamp).toLocaleString()];
+    const pad = Math.max(14, Math.round(width * 0.018));
+    const fontSize = Math.max(14, Math.round(width * 0.023));
+    ctx.font = `600 ${fontSize}px Inter, Arial, sans-serif`;
+    const boxWidth = Math.min(width - pad * 2, Math.max(...watermarkLines.map(line => ctx.measureText(line).width)) + pad * 2);
+    const boxHeight = watermarkLines.length * (fontSize + 8) + pad * 1.5;
+    const x = width - boxWidth - pad, y = height - boxHeight - pad;
+    ctx.fillStyle = 'rgba(12, 22, 35, 0.78)'; ctx.beginPath(); ctx.roundRect(x, y, boxWidth, boxHeight, Math.max(8, pad / 2)); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; watermarkLines.forEach((line, i) => ctx.fillText(line, x + boxWidth - pad, y + pad + fontSize + i * (fontSize + 8), boxWidth - pad * 2));
+    capturedBlob = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('JPEG conversion failed.')), 'image/jpeg', 0.92));
+    if (!capturedBlob.size) throw new Error('The captured image was empty.');
+    cameraPhoto.src = URL.createObjectURL(capturedBlob); cameraPhoto.hidden = false; cameraVideo.hidden = true;
+    cameraMessage(`${gpsStatusText(gpsReading)} · Watermark added`);
+    document.getElementById('capturePhoto').hidden = true; document.getElementById('retakePhoto').hidden = false; document.getElementById('confirmPhoto').hidden = false;
+  } catch (err) { cameraMessage(err.message || 'Photo processing failed. Please capture again.', true); }
+  finally { cameraBusy = false; }
+});
+document.getElementById('retakePhoto').addEventListener('click', () => { capturedBlob = null; capturedGps = null; capturedAtValue = ''; cameraPhoto.hidden = true; cameraVideo.hidden = false; document.getElementById('capturePhoto').hidden = false; document.getElementById('retakePhoto').hidden = true; document.getElementById('confirmPhoto').hidden = true; cameraMessage(gpsReading ? gpsStatusText(gpsReading) : 'Get your location before capturing.'); });
+document.getElementById('confirmPhoto').addEventListener('click', () => {
+  if (!capturedBlob || !capturedGps || !capturedAtValue) return;
+  const file = new File([capturedBlob], `gps-evidence-${Date.now()}.jpg`, { type: 'image/jpeg' });
+  const transfer = new DataTransfer(); transfer.items.add(file); document.getElementById('image').files = transfer.files;
+  document.getElementById('lat').value = capturedGps.latitude; document.getElementById('lon').value = capturedGps.longitude;
+  document.getElementById('gpsAccuracy').value = capturedGps.accuracy; document.getElementById('capturedAt').value = capturedAtValue;
+  showImagePreview(file); stopCamera(); cameraModal.hide();
+});
+document.getElementById('gpsCameraModal').addEventListener('hidden.bs.modal', stopCamera);
 
 const locStatusEl = document.getElementById('locStatus');
 const getLocationBtn = document.getElementById('getLocation');
@@ -452,6 +575,7 @@ function logout() {
 // Enhanced form submission
 document.getElementById('reportForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (window.reportSubmitting) return;
   const form = e.target;
   const data = new FormData(form);
   const resEl = document.getElementById('result');
@@ -459,11 +583,11 @@ document.getElementById('reportForm').addEventListener('submit', async (e) => {
   
   // Validate required fields
   const imageFile = document.getElementById('image').files[0];
-  if (!imageFile) {
+  if (!imageFile || !gpsReadingForSubmission()) {
     resEl.innerHTML = `
       <div class="alert alert-danger">
         <i class="bi bi-x-circle-fill"></i>
-        <strong>Error:</strong> Please select an image file
+        <strong>Error:</strong> Capture and confirm a GPS-watermarked photo before submitting.
       </div>
     `;
     return;
@@ -484,6 +608,7 @@ document.getElementById('reportForm').addEventListener('submit', async (e) => {
   }
   
   // Disable submit button and show loading
+  window.reportSubmitting = true;
   submitBtn.disabled = true;
   submitBtn.innerHTML = '<i class="bi bi-arrow-clockwise ss-spin"></i> Submitting...';
   
@@ -562,10 +687,18 @@ document.getElementById('reportForm').addEventListener('submit', async (e) => {
     `;
   } finally {
     // Re-enable submit button
+    window.reportSubmitting = false;
     submitBtn.disabled = false;
     submitBtn.innerHTML = '<i class="bi bi-send-fill"></i> Submit Report';
   }
 });
+
+function gpsReadingForSubmission() {
+  return Number.isFinite(Number(document.getElementById('lat').value)) &&
+    Number.isFinite(Number(document.getElementById('lon').value)) &&
+    Number.isFinite(Number(document.getElementById('gpsAccuracy').value)) &&
+    Boolean(document.getElementById('capturedAt').value);
+}
 
 </script>
 <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDr8oQe_Ef_qOajWg6Bh8oyZASItzP0bBM&callback=initGoogleMap"></script>

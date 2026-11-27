@@ -13,11 +13,20 @@
   let pendingNoteReportId = null;
   let pendingPriorityReportId = null;
   let pendingStatus = { id: null, status: null };
+  let currentOfficer = null;
 
   const authHeaders = () => ({ Authorization: 'Bearer ' + token });
   const jsonHeaders = () => ({ ...authHeaders(), 'Content-Type': 'application/json' });
 
   const el = (id) => document.getElementById(id);
+  const roleLabel = (role) => ({
+    admin: 'Admin',
+    municipal_admin: 'Municipal Admin',
+    xen_se: 'XEN / SE',
+    ae_sdo: 'AE / SDO',
+    je: 'Junior Engineer (JE)',
+    contractor: 'Contractor'
+  }[role] || role || '—');
 
   const showToast = (msg, isError) => {
     const t = el('toastArea');
@@ -56,11 +65,11 @@
     const container = document.createElement('div');
     const bits = [];
     if (r.assignedPwdOfficerName || (r.assignedPwdOfficer && r.assignedPwdOfficer.name)) {
-      bits.push(`PWD: ${r.assignedPwdOfficerName || r.assignedPwdOfficer.name}`);
-    } else if (r.assignedPwd) bits.push(`PWD: ${r.assignedPwd}`);
+      bits.push(`Engineering: ${r.assignedPwdOfficerName || r.assignedPwdOfficer.name}`);
+    } else if (r.assignedPwd) bits.push(`Engineering: ${r.assignedPwd}`);
     if (r.assignedMunicipalOfficerName || (r.assignedMunicipalOfficer && r.assignedMunicipalOfficer.name)) {
-      bits.push(`MC: ${r.assignedMunicipalOfficerName || r.assignedMunicipalOfficer.name}`);
-    } else if (r.assignedMunicipality) bits.push(`MC: ${r.assignedMunicipality}`);
+      bits.push(`Municipal: ${r.assignedMunicipalOfficerName || r.assignedMunicipalOfficer.name}`);
+    } else if (r.assignedMunicipality) bits.push(`Municipal: ${r.assignedMunicipality}`);
     if (r.assignedContractorName || (r.assignedContractor && r.assignedContractor.name)) {
       bits.push(`Ctr: ${r.assignedContractorName || r.assignedContractor.name}`);
     }
@@ -109,9 +118,12 @@
     return button;
   }
 
-  const canMutate = ['admin', 'pwd', 'municipal', 'contractor'].includes(myRole);
+  const canMutate = ['admin', 'municipal_admin', 'xen_se', 'ae_sdo', 'je'].includes(myRole);
+  const canSetPriority = ['admin', 'municipal_admin', 'xen_se', 'ae_sdo'].includes(myRole);
+  const canAddNotes = ['admin', 'municipal_admin', 'xen_se', 'ae_sdo', 'je', 'contractor'].includes(myRole);
+  const canCreateOfficers = ['admin', 'municipal_admin'].includes(myRole);
+  const isContractor = myRole === 'contractor';
   const isAdmin = myRole === 'admin';
-  const isRevenue = myRole === 'revenue';
 
   document.getElementById('logout')?.addEventListener('click', () => {
     localStorage.removeItem('pt_token');
@@ -164,8 +176,8 @@
     }
     if (subtitle) {
       subtitle.textContent = isReports
-        ? 'View and manage all complaint reports'
-        : 'Monitor and manage pothole reports';
+        ? 'View and manage road and infrastructure complaints'
+        : 'Monitor and manage citizen reports';
     }
 
     document.querySelectorAll('.ss-app-sidebar .nav-link[href^="#"]').forEach((link) => {
@@ -274,22 +286,25 @@
       if (isAdmin) {
         addActionButton(actions, 'Edit', 'bi bi-pencil', 'btn btn-outline-secondary btn-sm', () => editReport(reportId));
       }
-      if (!isRevenue && canMutate) {
-        addActionButton(actions, 'Priority', 'bi bi-flag', 'btn btn-outline-dark btn-sm', () => openPriorityModal(reportId, r.priority));
-        addActionButton(actions, 'Note', 'bi bi-chat-left-text', 'btn btn-outline-primary btn-sm', () => openNoteModal(reportId));
+      if (canMutate) {
         addActionButton(actions, 'Review', 'bi bi-search', 'btn btn-outline-secondary btn-sm', () => openStatusModal(reportId, 'Under Review'));
       }
+      if (canSetPriority) addActionButton(actions, 'Priority', 'bi bi-flag', 'btn btn-outline-dark btn-sm', () => openPriorityModal(reportId, r.priority));
+      if (canAddNotes) addActionButton(actions, 'Note', 'bi bi-chat-left-text', 'btn btn-outline-primary btn-sm', () => openNoteModal(reportId));
       if (isAdmin) {
-        addActionButton(actions, 'Forward PWD', 'bi bi-building', 'btn btn-outline-warning btn-sm', () => openForwardModal(reportId, 'pwd'));
-        addActionButton(actions, 'Forward Municipal', 'bi bi-bank', 'btn btn-outline-info btn-sm', () => openForwardModal(reportId, 'municipal'));
-        addActionButton(actions, 'Forward Revenue', 'bi bi-journal-text', 'btn btn-outline-secondary btn-sm', () => openForwardModal(reportId, 'revenue'));
+        addActionButton(actions, 'Forward XEN / SE', 'bi bi-building', 'btn btn-outline-warning btn-sm', () => openForwardModal(reportId, 'xen_se'));
+        addActionButton(actions, 'Forward Municipal Admin', 'bi bi-bank', 'btn btn-outline-info btn-sm', () => openForwardModal(reportId, 'municipal_admin'));
+        addActionButton(actions, 'Forward XEN / SE', 'bi bi-building', 'btn btn-outline-secondary btn-sm', () => openForwardModal(reportId, 'xen_se'));
+        addActionButton(actions, 'Forward AE / SDO', 'bi bi-building', 'btn btn-outline-secondary btn-sm', () => openForwardModal(reportId, 'ae_sdo'));
+        addActionButton(actions, 'Forward JE', 'bi bi-person-workspace', 'btn btn-outline-secondary btn-sm', () => openForwardModal(reportId, 'je'));
         addActionButton(actions, 'Forward Contractor', 'bi bi-hammer', 'btn btn-outline-warning btn-sm', () => openForwardModal(reportId, 'contractor'));
       }
-      if ((myRole === 'pwd' || myRole === 'municipal') && !isRevenue) {
-        addActionButton(actions, 'Assign contractor', 'bi bi-hammer', 'btn btn-outline-warning btn-sm', () => openForwardModal(reportId, 'contractor'));
-      }
-      if (!isRevenue && canMutate && !resolved) {
+      const nextRole = { municipal_admin: 'xen_se', xen_se: 'ae_sdo', ae_sdo: 'je', je: 'contractor' }[myRole];
+      if (nextRole) addActionButton(actions, `Assign ${nextRole.replace('_', ' ').toUpperCase()}`, 'bi bi-arrow-right-circle', 'btn btn-outline-warning btn-sm', () => openForwardModal(reportId, nextRole));
+      if ((canMutate || isContractor) && !resolved) {
         addActionButton(actions, 'Mark resolved', 'bi bi-check-lg', 'btn btn-success btn-sm text-white', () => openResolveModal(reportId));
+      }
+      if (canMutate && !resolved) {
         addActionButton(actions, 'Reject', 'bi bi-x-lg', 'btn btn-outline-danger btn-sm', () => openRejectModal(reportId));
       }
       if (isAdmin) {
@@ -618,7 +633,7 @@
       const data = await res.json();
       const reports = data.items || [];
       const csv = [
-        ['Name', 'Mobile', 'State', 'Priority', 'Status', 'PWD Officer', 'Municipal', 'Contractor', 'Created'],
+        ['Name', 'Mobile', 'State', 'Priority', 'Status', 'Engineering Officer', 'Municipal', 'Contractor', 'Created'],
         ...reports.map((r) => [
           r.name,
           r.mobile,
@@ -666,8 +681,8 @@
       const row = document.createElement('tr');
       appendTextCell(row, officer.name);
       appendTextCell(row, officer.email);
-      appendTextCell(row, officer.role);
-      appendTextCell(row, officer.departmentType || '—');
+      appendTextCell(row, roleLabel(officer.role));
+      appendTextCell(row, roleLabel(officer.departmentType));
       appendTextCell(row, `${officer.state || ''} / ${officer.district || ''}`);
       const actionCell = document.createElement('td');
       const viewButton = document.createElement('button');
@@ -685,6 +700,7 @@
     const res = await fetch('/api/auth/officers/' + id, { headers: authHeaders() });
     const o = await res.json();
     if (!res.ok) return showToast(o.message || 'Failed', true);
+    currentOfficer = o;
     const details = el('officerDetailBody');
     details.replaceChildren();
     const addDetail = (label, value) => {
@@ -697,8 +713,8 @@
     addDetail('Name', o.name);
     addDetail('Email', o.email);
     addDetail('User ID', o.username || '—');
-    addDetail('Role', o.role);
-    addDetail('Department type', o.departmentType || '—');
+    addDetail('Role', roleLabel(o.role));
+    addDetail('Department type', roleLabel(o.departmentType));
     addDetail('Department', o.department || '—');
     addDetail('State / District', `${o.state || ''} / ${o.district || ''}`);
     addDetail('Mobile', o.mobile || '—');
@@ -706,8 +722,64 @@
     addDetail('Created by', o.createdByName || '—');
     addDetail('Assigned complaints', o.assignedComplaints ?? 0);
     addDetail('Active', o.isActive !== false ? 'Yes' : 'No');
+    el('btnEditOfficer').hidden = !o.canEdit;
     new bootstrap.Modal(el('officerDetailModal')).show();
   }
+
+  function openOfficerEdit() {
+    if (!currentOfficer?.canEdit) return;
+    el('editOfficerName').value = currentOfficer.name || '';
+    el('editOfficerEmail').value = currentOfficer.email || '';
+    el('editOfficerUsername').value = currentOfficer.username || '';
+    el('editOfficerMobile').value = currentOfficer.mobile || '';
+    el('editOfficerAddress').value = currentOfficer.address || '';
+    el('editOfficerPassword').value = '';
+    const detailModal = el('officerDetailModal');
+    detailModal.addEventListener('hidden.bs.modal', () => new bootstrap.Modal(el('officerEditModal')).show(), { once: true });
+    bootstrap.Modal.getInstance(detailModal)?.hide();
+  }
+
+  async function submitOfficerEdit() {
+    if (!currentOfficer?._id || !currentOfficer.canEdit) return;
+    const body = {
+      name: el('editOfficerName').value.trim(),
+      email: el('editOfficerEmail').value.trim(),
+      username: el('editOfficerUsername').value.trim(),
+      mobile: el('editOfficerMobile').value.trim(),
+      address: el('editOfficerAddress').value.trim(),
+      password: el('editOfficerPassword').value
+    };
+    if (!body.name || !body.email) return showToast('Name and email are required', true);
+    const button = el('btnSaveOfficerEdit');
+    button.disabled = true;
+    try {
+      const res = await fetch(`/api/auth/officers/${currentOfficer._id}`, {
+        method: 'PATCH', headers: jsonHeaders(), body: JSON.stringify(body)
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) return showToast(result.message || 'Officer update failed', true);
+      currentOfficer = { ...currentOfficer, ...result.user };
+      bootstrap.Modal.getInstance(el('officerEditModal'))?.hide();
+      showToast('Officer details updated');
+      loadOfficersTable();
+    } catch (err) {
+      showToast(err.message || 'Officer update failed', true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
+    toggle.addEventListener('click', () => {
+      const input = el(toggle.dataset.passwordToggle);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      toggle.querySelector('i')?.classList.toggle('bi-eye', !show);
+      toggle.querySelector('i')?.classList.toggle('bi-eye-slash', show);
+    });
+  });
 
   async function submitCreateOfficer() {
     const body = {
@@ -738,16 +810,19 @@
     let opts = [];
     if (myRole === 'admin') {
       opts = [
-        ['pwd_state', 'PWD State'],
-        ['pwd_district', 'PWD District'],
-        ['municipal', 'Municipal Corporation'],
-        ['revenue', 'Revenue Office'],
+        ['municipal_admin', 'Municipal Admin'],
+        ['xen_se', 'XEN / SE'],
+        ['ae_sdo', 'AE / SDO'],
+        ['je', 'Junior Engineer (JE)'],
         ['contractor', 'Contractor']
       ];
-    } else if (myRole === 'municipal') {
-      opts = [['revenue', 'Revenue Office'], ['contractor', 'Contractor']];
-    } else if (myRole === 'pwd') {
-      opts = [['contractor', 'Contractor']];
+    } else if (myRole === 'municipal_admin') {
+      opts = [
+        ['xen_se', 'XEN / SE'],
+        ['ae_sdo', 'AE / SDO'],
+        ['je', 'Junior Engineer (JE)'],
+        ['contractor', 'Contractor']
+      ];
     }
     sel.replaceChildren(...opts.map(([value, label]) => {
       const option = document.createElement('option');
@@ -766,6 +841,8 @@
   el('btnSaveStatus')?.addEventListener('click', submitStatus);
   el('btnConfirmDelete')?.addEventListener('click', confirmDelete);
   el('btnCreateOfficerSave')?.addEventListener('click', submitCreateOfficer);
+  el('btnEditOfficer')?.addEventListener('click', openOfficerEdit);
+  el('btnSaveOfficerEdit')?.addEventListener('click', submitOfficerEdit);
   el('btnOfficerSearch')?.addEventListener('click', loadOfficersTable);
   el('navCreateOfficer')?.addEventListener('click', (e) => {
     e.preventDefault();
@@ -779,23 +856,13 @@
   el('officersListModal')?.addEventListener('shown.bs.modal', () => loadOfficersTable());
 
   /* Sidebar title */
-  const roleTitle = {
-    admin: 'Admin',
-    pwd: 'PWD',
-    municipal: 'Municipal',
-    contractor: 'Contractor',
-    revenue: 'Revenue (read-only)'
-  };
   const st = el('sidebarTitle');
-  if (st) st.textContent = `${roleTitle[myRole] || 'Officer'} Panel`;
+  if (st) st.textContent = `${roleLabel(myRole)} Panel`;
 
-  /* Hide management for contractor */
-  if (myRole === 'contractor') {
-    el('navCreateOfficer')?.classList.add('d-none');
+  /* Admin and Municipal Admin can create accounts; lower engineering roles can view subordinates. */
+  if (!canCreateOfficers) el('navCreateOfficer')?.classList.add('d-none');
+  if (isContractor) {
     el('navManageOfficers')?.classList.add('d-none');
-  }
-  if (myRole === 'revenue') {
-    el('navCreateOfficer')?.classList.add('d-none');
   }
 
   /* Mobile sidebar */

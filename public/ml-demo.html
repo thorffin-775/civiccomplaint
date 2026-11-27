@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>Pothole Model Demo — CiviTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/public/css/home.css" rel="stylesheet">
+  <link href="/public/styles.css" rel="stylesheet">
+  <script>if (localStorage.getItem('ss_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');</script>
+  <style>
+    body { min-height: 100vh; background: var(--ss-cream); color: var(--ss-navy); font-family: var(--ss-font); }
+    .demo-wrap { max-width: 760px; }
+    .demo-card { background: var(--ss-white); border: 1px solid var(--ss-border); border-radius: 1.25rem; box-shadow: var(--ss-shadow-lg); }
+    .demo-heading { font-family: var(--ss-display); letter-spacing: -.03em; }
+    .drop-zone { border: 2px dashed #cbd5e1; border-radius: 1rem; background: var(--ss-cream); transition: border-color .2s, background .2s; }
+    .drop-zone:focus-within, .drop-zone:hover { border-color: var(--ss-indigo-light); }
+    .photo-preview { width: 100%; max-height: 380px; object-fit: contain; border-radius: .85rem; background: #0f172a; }
+    .result-card { border-radius: 1rem; }
+    .score-track { height: .55rem; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+    .score-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--ss-indigo-light), var(--ss-sky)); transition: width .3s; }
+    [data-theme="dark"] .drop-zone { border-color: #475569; }
+    [data-theme="dark"] .score-track { background: #334155; }
+  </style>
+</head>
+<body>
+  <main class="container demo-wrap py-4 py-md-5">
+    <a href="/" class="text-decoration-none small fw-semibold"><i class="bi bi-arrow-left me-1"></i>Back to CiviTrack</a>
+    <section class="demo-card p-4 p-md-5 mt-3">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="rounded-4 p-3 text-white" style="background:linear-gradient(135deg,#3730a3,#0ea5e9)"><i class="bi bi-cpu fs-3"></i></div>
+        <div><div class="small text-uppercase fw-bold text-primary" style="letter-spacing:.12em">Model demonstration</div><h1 class="demo-heading h2 fw-bold mb-0">Pothole model demo</h1></div>
+      </div>
+      <p class="text-secondary mb-4">Upload a pothole photo to see what the pothole model predicts. This demo runs the model only; it does not submit or save a complaint.</p>
+
+      <form id="demoForm">
+        <label class="form-label fw-semibold" for="demoImage">Choose a photo</label>
+        <div class="drop-zone p-3 p-md-4 text-center">
+          <i class="bi bi-image fs-2 text-primary"></i>
+          <p class="fw-semibold mb-1">Select a pothole or non-pothole image</p>
+          <p class="small text-secondary mb-3">JPG or PNG · up to 5 MB</p>
+          <input class="form-control" type="file" id="demoImage" name="image" accept="image/jpeg,image/png" required>
+        </div>
+        <div id="previewWrap" class="mt-3" hidden><img id="photoPreview" class="photo-preview" alt="Selected image preview"></div>
+        <button id="analyzeButton" class="btn btn-primary btn-lg w-100 mt-4" type="submit"><i class="bi bi-search me-2"></i>Analyze image</button>
+      </form>
+
+      <div id="demoMessage" class="mt-4" aria-live="polite"></div>
+      <section id="resultPanel" class="result-card border p-3 p-md-4 mt-4" aria-live="polite" hidden>
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <div id="resultIcon" class="rounded-circle d-grid place-items-center fs-4" style="width:3rem;height:3rem"></div>
+          <div><div class="small text-secondary">Model prediction</div><h2 id="resultLabel" class="h4 fw-bold mb-0"></h2></div>
+        </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small fw-semibold mb-2"><span>Pothole score</span><span id="potholeScore"></span></div>
+          <div class="score-track"><div id="potholeBar" class="score-fill" style="width:0%"></div></div>
+        </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small fw-semibold mb-2"><span>No-pothole score</span><span id="noPotholeScore"></span></div>
+          <div class="score-track"><div id="noPotholeBar" class="score-fill" style="width:0%"></div></div>
+        </div>
+        <p id="thresholdNote" class="small text-secondary mb-0"></p>
+      </section>
+      <p class="small text-secondary mt-4 mb-0"><i class="bi bi-info-circle me-1"></i>This page only created for model demonstration purposes.</p>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById('demoForm');
+    const imageInput = document.getElementById('demoImage');
+    const button = document.getElementById('analyzeButton');
+    const message = document.getElementById('demoMessage');
+    const resultPanel = document.getElementById('resultPanel');
+    let previewUrl = '';
+
+    imageInput.addEventListener('change', () => {
+      resultPanel.hidden = true;
+      message.innerHTML = '';
+      const file = imageInput.files?.[0];
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = '';
+      document.getElementById('previewWrap').hidden = !file;
+      if (file) {
+        previewUrl = URL.createObjectURL(file);
+        document.getElementById('photoPreview').src = previewUrl;
+      }
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      const file = imageInput.files?.[0];
+      if (!file) return;
+      if (!['image/jpeg', 'image/png'].includes(file.type)) {
+        message.innerHTML = '<div class="alert alert-warning mb-0">Please choose a JPG or PNG image.</div>';
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        message.innerHTML = '<div class="alert alert-warning mb-0">This image is over 5 MB. Choose a smaller photo.</div>';
+        return;
+      }
+
+      button.disabled = true;
+      resultPanel.hidden = true;
+      message.innerHTML = '<div class="alert alert-info mb-0"><span class="spinner-border spinner-border-sm me-2" role="status"></span>Running the model…</div>';
+      try {
+        const data = new FormData();
+        data.append('image', file);
+        const response = await fetch('/api/reports/demo-detect', { method: 'POST', body: data });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Image analysis failed. Please try again.');
+        if (typeof result.is_pothole !== 'boolean' || !result.scores ||
+            !Number.isFinite(Number(result.scores.pothole)) || !Number.isFinite(Number(result.scores['no-pothole']))) {
+          throw new Error('The model returned an unexpected result. Please try again.');
+        }
+        const pothole = Number(result.scores.pothole);
+        const noPothole = Number(result.scores['no-pothole']);
+        const asPercent = (score) => `${Math.max(0, Math.min(100, score * 100)).toFixed(1)}%`;
+        document.getElementById('resultLabel').textContent = result.is_pothole ? 'Pothole detected' : 'No pothole detected';
+        const icon = document.getElementById('resultIcon');
+        icon.className = `rounded-circle d-grid place-items-center fs-4 ${result.is_pothole ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'}`;
+        icon.innerHTML = result.is_pothole ? '<i class="bi bi-exclamation-triangle-fill"></i>' : '<i class="bi bi-check-lg"></i>';
+        document.getElementById('potholeScore').textContent = asPercent(pothole);
+        document.getElementById('noPotholeScore').textContent = asPercent(noPothole);
+        document.getElementById('potholeBar').style.width = asPercent(pothole);
+        document.getElementById('noPotholeBar').style.width = asPercent(noPothole);
+        const threshold = Number(result.threshold);
+        document.getElementById('thresholdNote').textContent = Number.isFinite(threshold)
+          ? `Pothole decision threshold: ${(threshold * 100).toFixed(1)}%`
+          : '';
+        message.innerHTML = '';
+        resultPanel.hidden = false;
+      } catch (error) {
+        message.innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(error.message)}</div>`;
+      } finally {
+        button.disabled = false;
+        button.innerHTML = '<i class="bi bi-search me-2"></i>Analyze image';
+      }
+    });
+
+    function escapeHtml(value) {
+      const el = document.createElement('div');
+      el.textContent = value;
+      return el.innerHTML;
+    }
+  </script>
+</body>
+</html>

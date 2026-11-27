@@ -33,7 +33,7 @@ const upload = multer({
   storage,
   limits: { fileSize: parseInt(process.env.MAX_UPLOAD_SIZE || '5242880') },
   fileFilter: function (req, file, cb) {
-    const ok = /jpeg|jpg|png/.test(file.mimetype);
+    const ok = ['image/jpeg', 'image/png'].includes(file.mimetype);
     cb(ok ? null : new Error('Only jpg/png allowed'), ok);
   }
 });
@@ -47,8 +47,69 @@ const cleanupUploadedFile = async (file) => {
   }
 };
 
+const validateSubmissionEvidence = async (req) => {
+  if (!req.file?.path) return 'A GPS-watermarked photo is required.';
+  const latitude = Number(req.body.lat);
+  const longitude = Number(req.body.lon);
+  const accuracy = Number(req.body.gpsAccuracy);
+  const capturedAt = Date.parse(req.body.capturedAt);
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+      !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+      !Number.isFinite(accuracy) || accuracy <= 0 || accuracy > 100000 ||
+      !Number.isFinite(capturedAt) || capturedAt > Date.now() + 60000) {
+    return 'Valid location coordinates, GPS accuracy, and capture time are required. Reopen the camera and capture the photo again.';
+  }
+  const image = await fs.readFile(req.file.path);
+  const hasJpegSignature = image.length >= 4 && image[0] === 0xff && image[1] === 0xd8 && image[image.length - 2] === 0xff && image[image.length - 1] === 0xd9;
+  let hasJpegFrame = false;
+  if (hasJpegSignature) {
+    const frameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+    let offset = 2;
+    while (offset < image.length - 4) {
+      if (image[offset] !== 0xff) { offset += 1; continue; }
+      while (image[offset] === 0xff) offset += 1;
+      const marker = image[offset++];
+      if (marker === 0xda || marker === 0xd9) break;
+      if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > image.length) break;
+      const segmentLength = image.readUInt16BE(offset);
+      if (segmentLength < 2 || offset + segmentLength > image.length) break;
+      if (frameMarkers.has(marker) && segmentLength >= 7) {
+        const height = image.readUInt16BE(offset + 3);
+        const width = image.readUInt16BE(offset + 5);
+        hasJpegFrame = width > 0 && height > 0;
+        break;
+      }
+      offset += segmentLength;
+    }
+  }
+  let hasPngStructure = false;
+  if (image.length >= 45 && image.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    let offset = 8, hasHeader = false, hasData = false;
+    while (offset + 12 <= image.length) {
+      const chunkLength = image.readUInt32BE(offset);
+      const chunkType = image.toString('ascii', offset + 4, offset + 8);
+      const nextOffset = offset + 12 + chunkLength;
+      if (nextOffset > image.length) break;
+      if (chunkType === 'IHDR' && chunkLength === 13) {
+        hasHeader = image.readUInt32BE(offset + 8) > 0 && image.readUInt32BE(offset + 12) > 0;
+      } else if (chunkType === 'IDAT') hasData = true;
+      else if (chunkType === 'IEND' && chunkLength === 0) {
+        hasPngStructure = hasHeader && hasData && nextOffset === image.length;
+        break;
+      }
+      offset = nextOffset;
+    }
+  }
+  if (!(hasJpegSignature && hasJpegFrame) && !hasPngStructure) return 'The photo is not a valid JPEG or PNG image.';
+  return null;
+};
+
 const ML_VALIDATE_URL = process.env.ML_VALIDATE_URL || 'http://127.0.0.1:5001/detect';
 const POTHOLE_TYPE = 'pothole on road';
+const VALID_REPORT_TYPES = ['pothole on road', 'manhole cover broken', 'water logging', 'sewage outflowing on road', 'garbage', 'drainage', 'streetlights', 'damaged roads', 'other'];
+const ENGINEERING_ROLES = ['xen_se', 'ae_sdo', 'je'];
+const STAFF_ROLES = ['admin', 'municipal_admin', ...ENGINEERING_ROLES, 'contractor'];
 const ALL_STATES_UTS = [
   'Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana',
   'Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur',
@@ -60,8 +121,10 @@ const ALL_STATES_UTS = [
 const STATUS = {
   SUBMITTED: 'Submitted',
   UNDER_REVIEW: 'Under Review',
-  FORWARDED_PWD: 'Forwarded to PWD',
-  FORWARDED_MUNICIPAL: 'Forwarded to Municipal Corporation',
+  FORWARDED_XEN_SE: 'Forwarded to XEN/SE',
+  FORWARDED_AE_SDO: 'Forwarded to AE/SDO',
+  FORWARDED_JE: 'Forwarded to JE',
+  FORWARDED_MUNICIPAL_ADMIN: 'Forwarded to Municipal Admin',
   FORWARDED_CONTRACTOR: 'Forwarded to Contractor',
   IN_PROGRESS: 'In Progress',
   HIGH_PRIORITY: 'High Priority',
@@ -104,17 +167,17 @@ const getDistrictDepartmentCodes = (district) => {
   if (d === 'Chandigarh') {
     return {
       district: 'Chandigarh',
-      assignedPwd: 'pwd_chandigarh',
+      assignedPwd: 'engineering_chandigarh',
       assignedMunicipality: 'municipal_chandigarh',
-      pwdLabel: 'pwd_chandigarh',
+      pwdLabel: 'engineering_chandigarh',
       municipalLabel: 'municipal_chandigarh'
     };
   }
   return {
     district: 'Faridabad',
-    assignedPwd: 'pwd_faridabad',
+    assignedPwd: 'engineering_faridabad',
     assignedMunicipality: 'municipal_faridabad',
-    pwdLabel: 'pwd_faridabad',
+    pwdLabel: 'engineering_faridabad',
     municipalLabel: 'municipal_faridabad'
   };
 };
@@ -136,8 +199,8 @@ const upsertDefaultAssignments = async (report, actor) => {
   const state = normalizeState(report.state);
   const codes = getDistrictDepartmentCodes(report.district);
   const defaultAssignments = [
-    { toRole: 'pwd', assigneeLabel: codes.pwdLabel },
-    { toRole: 'municipal', assigneeLabel: codes.municipalLabel }
+    { toRole: 'xen_se', assigneeLabel: codes.pwdLabel },
+    { toRole: 'municipal_admin', assigneeLabel: codes.municipalLabel }
   ];
 
   for (const item of defaultAssignments) {
@@ -170,21 +233,16 @@ const sanitizeReportForCitizen = (doc) => {
 
 const officerCanAccessReport = (req, report) => {
   if (req.role === 'admin') return true;
-  if (req.role === 'revenue') return true;
+  if (req.role === 'municipal_admin') {
+    if (report.assignedMunicipalOfficer && String(report.assignedMunicipalOfficer) === String(req.user._id)) return true;
+    return normalizeDistrict(report.district) === normalizeDistrict(req.user.district);
+  }
   if (req.role === 'contractor') {
     return report.assignedContractor && String(report.assignedContractor) === String(req.user._id);
   }
-  if (req.role === 'pwd') {
+  if (ENGINEERING_ROLES.includes(req.role)) {
     if (report.assignedPwdOfficer && String(report.assignedPwdOfficer) === String(req.user._id)) return true;
-    const dept = (req.user.department || '').trim();
-    if (dept && report.assignedPwd === dept) return true;
-    return false;
-  }
-  if (req.role === 'municipal') {
-    if (report.assignedMunicipalOfficer && String(report.assignedMunicipalOfficer) === String(req.user._id)) return true;
-    const dept = (req.user.department || '').trim();
-    if (dept && report.assignedMunicipality === dept) return true;
-    return false;
+    return normalizeDistrict(report.district) === normalizeDistrict(req.user.district);
   }
   return false;
 };
@@ -199,22 +257,10 @@ const officerCanResolveReport = (req, report) => {
 
 const buildOfficerListQuery = (req) => {
   const and = [];
-  if (req.role === 'pwd') {
-    and.push({
-      $or: [
-        { assignedPwdOfficer: req.user._id },
-        { assignedPwdOfficer: null, assignedPwd: req.user.department || 'pwd_faridabad' },
-        { assignedPwdOfficer: { $exists: false }, assignedPwd: req.user.department || 'pwd_faridabad' }
-      ]
-    });
-  } else if (req.role === 'municipal') {
-    and.push({
-      $or: [
-        { assignedMunicipalOfficer: req.user._id },
-        { assignedMunicipalOfficer: null, assignedMunicipality: req.user.department || 'municipal_faridabad' },
-        { assignedMunicipalOfficer: { $exists: false }, assignedMunicipality: req.user.department || 'municipal_faridabad' }
-      ]
-    });
+  if (ENGINEERING_ROLES.includes(req.role)) {
+    and.push({ $or: [{ assignedPwdOfficer: req.user._id }, { district: normalizeDistrict(req.user.district) }] });
+  } else if (req.role === 'municipal_admin') {
+    and.push({ $or: [{ assignedMunicipalOfficer: req.user._id }, { district: normalizeDistrict(req.user.district) }] });
   } else if (req.role === 'contractor') {
     and.push({ assignedContractor: req.user._id });
   }
@@ -273,19 +319,19 @@ router.post('/guest', publicLimiter, upload.single('image'), async (req, res) =>
     const { name, mobile, description, landmark, address, lat, lon, type, state, district } = req.body;
 
     if (!name || !name.trim()) {
+      await cleanupUploadedFile(req.file);
       return res.status(400).json({ message: 'Name is required' });
     }
     if (!mobile || !mobile.trim()) {
+      await cleanupUploadedFile(req.file);
       return res.status(400).json({ message: 'Mobile number is required' });
     }
-    if (!req.file) {
-      return res.status(400).json({ message: 'Image is required' });
-    }
-
-    const validTypes = ['pothole on road', 'manhole cover broken', 'water logging', 'sewage outflowing on road', 'other'];
-    if (!type || !validTypes.includes(type)) {
+    if (!VALID_REPORT_TYPES.includes(type)) {
+      await cleanupUploadedFile(req.file);
       return res.status(400).json({ message: 'Invalid or missing type' });
     }
+    const evidenceError = await validateSubmissionEvidence(req);
+    if (evidenceError) { await cleanupUploadedFile(req.file); return res.status(400).json({ message: evidenceError }); }
 
     const imageUrl = `/uploads/${req.file.filename}`;
     let detectionMessage = '';
@@ -299,14 +345,7 @@ router.post('/guest', publicLimiter, upload.single('image'), async (req, res) =>
       detectionMessage = validationResult.message;
     }
 
-    let location;
-    if (lat && lon) {
-      const latitude = parseFloat(lat);
-      const longitude = parseFloat(lon);
-      if (!isNaN(latitude) && !isNaN(longitude)) {
-        location = { type: 'Point', coordinates: [longitude, latitude] };
-      }
-    }
+    const location = { type: 'Point', coordinates: [Number(lon), Number(lat)] };
 
     const guestUserId = new mongoose.Types.ObjectId();
     const complaintId = generateComplaintId();
@@ -330,9 +369,7 @@ router.post('/guest', publicLimiter, upload.single('image'), async (req, res) =>
       assignedMunicipality: districtCodes.assignedMunicipality,
       priority: 'Normal'
     };
-    if (location) {
-      reportData.location = location;
-    }
+    reportData.location = location;
     const report = new Report(reportData);
 
     await report.save();
@@ -352,6 +389,41 @@ router.post('/guest', publicLimiter, upload.single('image'), async (req, res) =>
   }
 });
 
+// Standalone model demo: use the same upload restrictions and Flask model without creating a complaint.
+router.post('/demo-detect', publicLimiter, upload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ message: 'Choose an image to analyze.' });
+    const response = await fetch(ML_VALIDATE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_path: req.file.path, log_prediction: false }),
+      signal: AbortSignal.timeout(20000)
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return res.status(response.status >= 500 ? 503 : response.status).json({
+        message: payload.message || 'The model could not analyze this image.'
+      });
+    }
+    if (typeof payload.is_pothole !== 'boolean' || !Number.isFinite(Number(payload.scores?.pothole)) ||
+        !Number.isFinite(Number(payload.scores?.['no-pothole']))) {
+      return res.status(502).json({ message: 'The model returned an unexpected result. Please try again.' });
+    }
+    return res.json({
+      is_pothole: payload.is_pothole,
+      scores: payload.scores,
+      threshold: payload.threshold
+    });
+  } catch (err) {
+    const message = err.name === 'TimeoutError' || err.name === 'AbortError'
+      ? 'Model analysis took too long. Please try again.'
+      : 'The model service is unavailable. Start the Flask ML service and try again.';
+    return res.status(503).json({ message });
+  } finally {
+    await cleanupUploadedFile(req.file);
+  }
+});
+
 router.post('/', ...requireUser, publicLimiter, upload.single('image'), async (req, res) => {
   try {
     const activeCount = await Report.countDocuments({
@@ -367,14 +439,12 @@ router.post('/', ...requireUser, publicLimiter, upload.single('image'), async (r
 
     const { description, landmark, address, lat, lon, type, state, district } = req.body;
 
-    if (!req.file) {
-      return res.status(400).json({ message: 'Image is required' });
-    }
-
-    const validTypes = ['pothole on road', 'manhole cover broken', 'water logging', 'sewage outflowing on road', 'other'];
-    if (!type || !validTypes.includes(type)) {
+    if (!VALID_REPORT_TYPES.includes(type)) {
+      await cleanupUploadedFile(req.file);
       return res.status(400).json({ message: 'Invalid or missing type' });
     }
+    const evidenceError = await validateSubmissionEvidence(req);
+    if (evidenceError) { await cleanupUploadedFile(req.file); return res.status(400).json({ message: evidenceError }); }
 
     const imageUrl = `/uploads/${req.file.filename}`;
     let detectionMessage = '';
@@ -388,14 +458,7 @@ router.post('/', ...requireUser, publicLimiter, upload.single('image'), async (r
       detectionMessage = validationResult.message;
     }
 
-    let location;
-    if (lat && lon) {
-      const latitude = parseFloat(lat);
-      const longitude = parseFloat(lon);
-      if (!isNaN(latitude) && !isNaN(longitude)) {
-        location = { type: 'Point', coordinates: [longitude, latitude] };
-      }
-    }
+    const location = { type: 'Point', coordinates: [Number(lon), Number(lat)] };
 
     const complaintId = generateComplaintId();
 
@@ -419,9 +482,7 @@ router.post('/', ...requireUser, publicLimiter, upload.single('image'), async (r
       createdBy: req.user._id,
       priority: 'Normal'
     };
-    if (location) {
-      reportData.location = location;
-    }
+    reportData.location = location;
     const report = new Report(reportData);
 
     await report.save();
@@ -441,7 +502,7 @@ router.post('/', ...requireUser, publicLimiter, upload.single('image'), async (r
   }
 });
 
-router.get('/', authenticate, requireRoles('admin', 'pwd', 'municipal', 'contractor', 'revenue'), async (req, res) => {
+router.get('/', authenticate, requireRoles(...STAFF_ROLES), async (req, res) => {
   try {
     const { status, page = 1, limit = 10, search, from, to, state, department } = req.query;
     const q = { deleted: false };
@@ -481,7 +542,7 @@ router.get('/', authenticate, requireRoles('admin', 'pwd', 'municipal', 'contrac
     and.push(...scopeAnd);
 
     if (department && req.role === 'admin') {
-      if (department === 'pwd') {
+      if (department === 'engineering') {
         and.push({
           $or: [
             { assignedPwdOfficer: { $ne: null } },
@@ -489,7 +550,7 @@ router.get('/', authenticate, requireRoles('admin', 'pwd', 'municipal', 'contrac
           ]
         });
       }
-      if (department === 'municipal') {
+      if (department === 'municipal_admin') {
         and.push({
           $or: [
             { assignedMunicipalOfficer: { $ne: null } },
@@ -572,7 +633,7 @@ router.get('/meta/states/list', (req, res) => {
   res.json({ states: ALL_STATES_UTS });
 });
 
-router.get('/meta/priority-levels', authenticate, requireRoles('admin', 'pwd', 'municipal', 'revenue', 'contractor'), (req, res) => {
+router.get('/meta/priority-levels', authenticate, requireRoles(...STAFF_ROLES), (req, res) => {
   res.json({ priorities: PRIORITY_LEVELS });
 });
 
@@ -587,7 +648,7 @@ router.get('/:id', authenticate, async (req, res) => {
     if (req.role === 'user' && String(r.userId) !== String(req.user._id)) {
       return res.status(403).json({ message: 'Forbidden' });
     }
-    if (req.role && req.role !== 'user' && req.role !== 'admin' && req.role !== 'revenue') {
+    if (req.role && req.role !== 'user' && req.role !== 'admin') {
       if (!officerCanAccessReport(req, r)) return res.status(403).json({ message: 'Forbidden' });
     }
     res.json(r);
@@ -596,7 +657,7 @@ router.get('/:id', authenticate, async (req, res) => {
   }
 });
 
-const resolveChain = [authenticate, requireRoles('admin', 'pwd', 'municipal', 'contractor')];
+const resolveChain = [authenticate, requireRoles(...STAFF_ROLES)];
 router.put('/:id/fix', ...resolveChain, async (req, res) => {
   try {
     const r = await Report.findById(req.params.id);
@@ -653,7 +714,7 @@ router.get('/:id/activity', authenticate, async (req, res) => {
     if (req.role === 'user' && String(report.userId) !== String(req.user._id)) {
       return res.status(403).json({ message: 'Forbidden' });
     }
-    if (req.role && req.role !== 'user' && req.role !== 'admin' && req.role !== 'revenue') {
+    if (req.role && req.role !== 'user' && req.role !== 'admin') {
       if (!officerCanAccessReport(req, report)) return res.status(403).json({ message: 'Forbidden' });
     }
     let logQuery = { complaintId: report._id };
@@ -664,7 +725,7 @@ router.get('/:id/activity', authenticate, async (req, res) => {
         complaintId: report._id,
         $or: [
           { visibility: 'public' },
-          { role: { $in: ['contractor', 'pwd', 'municipal', 'admin'] } }
+          { role: { $in: STAFF_ROLES } }
         ]
       };
     }
@@ -678,7 +739,7 @@ router.get('/:id/activity', authenticate, async (req, res) => {
   }
 });
 
-router.put('/:id/priority', authenticate, requireRoles('admin', 'pwd', 'municipal'), async (req, res) => {
+router.put('/:id/priority', authenticate, requireRoles('admin', 'municipal_admin', 'xen_se', 'ae_sdo'), async (req, res) => {
   try {
     const { priority } = req.body;
     const p = normalizePriority(priority);
@@ -695,16 +756,21 @@ router.put('/:id/priority', authenticate, requireRoles('admin', 'pwd', 'municipa
   }
 });
 
-router.put('/:id/forward', authenticate, requireRoles('admin', 'pwd', 'municipal'), async (req, res) => {
+router.put('/:id/forward', authenticate, requireRoles('admin', 'municipal_admin', 'xen_se', 'ae_sdo', 'je'), async (req, res) => {
   try {
     const { toRole, assigneeId, notes } = req.body;
     const report = await Report.findById(req.params.id);
     if (!report) return res.status(404).json({ message: 'Not found' });
     if (!officerCanAccessReport(req, report)) return res.status(403).json({ message: 'Forbidden' });
 
-    let allowed = [];
-    if (req.role === 'admin') allowed = ['pwd', 'municipal', 'revenue', 'contractor'];
-    if (req.role === 'pwd' || req.role === 'municipal') allowed = ['contractor'];
+    const allowedTargets = {
+      admin: ['municipal_admin', ...ENGINEERING_ROLES, 'contractor'],
+      municipal_admin: ['xen_se'],
+      xen_se: ['ae_sdo'],
+      ae_sdo: ['je'],
+      je: ['contractor']
+    };
+    const allowed = allowedTargets[req.role] || [];
 
     if (!allowed.includes(toRole)) return res.status(400).json({ message: 'Invalid forwarding target for your role' });
     if (!assigneeId) return res.status(400).json({ message: 'assigneeId is required' });
@@ -712,18 +778,7 @@ router.put('/:id/forward', authenticate, requireRoles('admin', 'pwd', 'municipal
     const assignee = await User.findById(assigneeId);
     if (!assignee || !assignee.isActive) return res.status(404).json({ message: 'Officer not found' });
 
-    if (toRole === 'pwd' && assignee.role !== 'pwd') {
-      return res.status(400).json({ message: 'Assignee must be a PWD officer' });
-    }
-    if (toRole === 'municipal' && assignee.role !== 'municipal') {
-      return res.status(400).json({ message: 'Assignee must be a Municipal officer' });
-    }
-    if (toRole === 'revenue' && assignee.role !== 'revenue') {
-      return res.status(400).json({ message: 'Assignee must be a Revenue officer' });
-    }
-    if (toRole === 'contractor' && assignee.role !== 'contractor') {
-      return res.status(400).json({ message: 'Assignee must be a contractor' });
-    }
+    if (assignee.role !== toRole) return res.status(400).json({ message: `Assignee must have the ${toRole} role` });
 
     const dup = await ComplaintAssignment.findOne({
       complaintId: report._id,
@@ -732,23 +787,18 @@ router.put('/:id/forward', authenticate, requireRoles('admin', 'pwd', 'municipal
     });
     if (dup) return res.status(409).json({ message: 'Already forwarded to this officer' });
 
-    if (toRole === 'pwd') {
+    if (ENGINEERING_ROLES.includes(toRole)) {
       report.assignedPwdOfficer = assignee._id;
       report.assignedPwdOfficerName = assignee.name;
       report.assignedPwd = assignee.department || report.assignedPwd;
-      report.currentStatus = STATUS.FORWARDED_PWD;
-      report.status = STATUS.FORWARDED_PWD;
-    } else if (toRole === 'municipal') {
+      report.currentStatus = toRole === 'xen_se' ? STATUS.FORWARDED_XEN_SE : toRole === 'ae_sdo' ? STATUS.FORWARDED_AE_SDO : STATUS.FORWARDED_JE;
+      report.status = report.currentStatus;
+    } else if (toRole === 'municipal_admin') {
       report.assignedMunicipalOfficer = assignee._id;
       report.assignedMunicipalOfficerName = assignee.name;
       report.assignedMunicipality = assignee.department || report.assignedMunicipality;
-      report.currentStatus = STATUS.FORWARDED_MUNICIPAL;
-      report.status = STATUS.FORWARDED_MUNICIPAL;
-    } else if (toRole === 'revenue') {
-      report.assignedRevenueOfficer = assignee._id;
-      report.assignedRevenueOfficerName = assignee.name;
-      report.currentStatus = 'Forwarded to Revenue Office';
-      report.status = 'Forwarded to Revenue Office';
+      report.currentStatus = STATUS.FORWARDED_MUNICIPAL_ADMIN;
+      report.status = report.currentStatus;
     } else {
       report.assignedContractor = assignee._id;
       report.assignedContractorName = assignee.name;
@@ -783,7 +833,7 @@ router.put('/:id/forward', authenticate, requireRoles('admin', 'pwd', 'municipal
   }
 });
 
-router.put('/:id/assign-contractor', authenticate, requireRoles('pwd', 'municipal', 'admin'), async (req, res) => {
+router.put('/:id/assign-contractor', authenticate, requireRoles('admin', 'municipal_admin', 'xen_se', 'ae_sdo', 'je'), async (req, res) => {
   try {
     const { contractorId, notes } = req.body;
     const contractor = await User.findOne({ _id: contractorId, role: 'contractor' });
@@ -828,7 +878,7 @@ router.put('/:id/assign-contractor', authenticate, requireRoles('pwd', 'municipa
   }
 });
 
-router.put('/:id/status', authenticate, requireRoles('admin', 'pwd', 'municipal', 'contractor'), async (req, res) => {
+router.put('/:id/status', authenticate, requireRoles(...STAFF_ROLES), async (req, res) => {
   try {
     const { status, notes, rejectionReason, resolutionRemarks } = req.body;
     const report = await Report.findById(req.params.id);
@@ -858,7 +908,7 @@ router.put('/:id/status', authenticate, requireRoles('admin', 'pwd', 'municipal'
   }
 });
 
-router.post('/:id/notes', authenticate, requireRoles('admin', 'pwd', 'municipal', 'contractor'), async (req, res) => {
+router.post('/:id/notes', authenticate, requireRoles(...STAFF_ROLES), async (req, res) => {
   try {
     const note = (req.body?.note || '').trim();
     if (!note) return res.status(400).json({ message: 'note is required' });
