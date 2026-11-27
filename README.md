@@ -46,5 +46,5 @@ Default ML endpoint used by Node is set in `.env`:
 - `ML_VALIDATE_URL=http://127.0.0.1:5001/detect`
 =======
 # civiccomplaint
-yhi wala project edit krna hai
+Till Gemini added .
 >>>>>>> 88f0e6b4ceea9ddffbceb33b2ab8c90bce937834
