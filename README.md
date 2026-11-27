@@ -238,7 +238,6 @@ Staff report-management endpoints are defined in `routes/reports.js` and protect
 - **Geographic routing is limited:** The current department assignment helper maps Chandigarh separately and otherwise falls back to Faridabad. Wider municipal deployment requires a maintained location-to-authority mapping.
 - **Ward-level boundaries are not modeled yet:** Engineering roles can see reports for their configured district; the application does not yet enforce separate zone, division, sub-division, or ward boundaries.
 - **Configuration and deployment hardening:** Configure secrets, HTTPS, CORS, API key restrictions, rate limits, database backups, and production logging for the target environment. The local development defaults are not a production deployment plan.
-- **Automated checks:** The repository currently defines a development command but no dedicated test or build scripts. Validate the full camera, database, authentication, Flask, and officer workflows in the intended deployment environment.
 
 ---
 
